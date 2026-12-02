@@ -1,0 +1,26 @@
+# Utente "lg" per il looking glass pubblico, su ENTRAMBI i router (edge-01-sbt, edge-01-ap):
+# configure exclusive, show | compare, commit check, commit confirmed 5, prove (< 4 min), commit.
+#
+# Cosa hanno mostrato cinque finestre commit confirmed del 2026-12-01:
+# - senza permissions la sessione è "ristretta": show/ping sconosciuti, ma file list ammesso;
+# - le regex con valori digitati (indirizzi, numeri come il count) non hanno mai fatto effetto,
+#   né in allow né in deny; le parole chiave sì, a qualunque profondità (size, rapid, source,
+#   hidden, summary). Quindi la classe può vietare opzioni, non limitare valori;
+# - un deny che colpisce la prima parola (es. "^show") toglie il comando intero;
+# - le pipe | save, | tee, | append passano anche con (^save)|(^tee)|(^append) nel deny: la classe
+#   non impedisce di scrivere file. Per questo la chiave è dell'utente lgssh e il sito passa
+#   da un runner via sudo che costruisce solo i sei comandi fissi;
+# - nella regex Junos rifiuta i due punti.
+# - la regex costa a ogni sessione: con 25 alternative (anche .* sulle opzioni) ogni show impiegava
+#   14,1 s, senza le .* 3,6 s, raggruppata in DUE alternative 1,8 s; con l'eccezione per show bgp summary
+#   (dal 2026-12-01 18:03/18:04) 2,7 s. Tenere il deny corto e raggruppato.
+# - la pipe (| display json) non fa parte della stringa confrontata: "bgp summary." blocca le opzioni
+#   (instance, group...) ma non | display json.
+# Limiti noti, raggiungibili solo con la chiave (utente lgssh o root sul server web):
+# show route con qualunque destinazione e opzione, ping/traceroute con qualunque opzione, pipe su file.
+set system login class LG-PUBLIC permissions view
+set system login class LG-PUBLIC permissions network
+set system login class LG-PUBLIC deny-commands "(^(file|ssh|telnet|mtrace|monitor|start|request|clear|test|op|restart|configure|load|save|tee|append))|(^show ([^rb]|r[^o]|ro[^u]|rou[^t]|rout[^e]|route[^ ]|b[^g]|bg[^p]|bgp[^ ]|bgp [^s]|bgp s[^u]|bgp su[^m]|bgp sum[^m]|bgp summ[^a]|bgp summa[^r]|bgp summar[^y]|bgp summary.))"
+set system login user lg full-name "Looking glass pubblico"
+set system login user lg class LG-PUBLIC
+set system login user lg authentication ssh-ed25519 "@PUBKEY@"

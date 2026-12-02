@@ -1,0 +1,23 @@
+# Looking glass AS59715: SSH verso i due router con l'utente limitato "lg".
+# Usato solo dall'utente lgssh (runner). Una connessione persistente per router:
+# i router limitano numero e frequenza delle connessioni SSH, per tutti.
+Host edge-01-sbt
+    HostName 198.51.100.1   # esempio: indirizzo di gestione del primo router
+Host edge-01-ap
+    HostName 198.51.100.2   # esempio: indirizzo di gestione del secondo router
+Host *
+    Port 22                 # esempio: la porta SSH dei router
+    User lg
+    IdentityFile /mnt/www/sites/lg.as59715.net/ssh/id_ed25519
+    IdentitiesOnly yes
+    UserKnownHostsFile /mnt/www/sites/lg.as59715.net/ssh/known_hosts
+    GlobalKnownHostsFile /dev/null
+    StrictHostKeyChecking yes
+    UpdateHostKeys no
+    BatchMode yes
+    RequestTTY no
+    ConnectTimeout 10
+    ControlPath /mnt/www/sites/lg.as59715.net/run/cm-%n
+    ServerAliveInterval 30
+    ServerAliveCountMax 3
+    LogLevel ERROR

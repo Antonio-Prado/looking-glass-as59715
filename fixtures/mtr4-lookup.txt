@@ -1,0 +1,42 @@
+
+inet.0: 1325501 destinations, 1899296 routes (1325455 active, 0 holddown, 54 hidden)
++ = Active Route, - = Last Active, * = Both
+
+A V Destination        P Prf   Metric 1   Metric 2  Next hop        AS path
+* ? 37.186.197.176/30  B 170        100            >169.254.63.100  I
+
+inet.0: 1325501 destinations, 1899296 routes (1325455 active, 0 holddown, 54 hidden)
++ = Active Route, - = Last Active, * = Both
+
+A V Destination        P Prf   Metric 1   Metric 2  Next hop        AS path
+* V 93.60.0.0/15       B 170        110            >169.254.63.100  12874 I
+
+inet.0: 1325501 destinations, 1899296 routes (1325455 active, 0 holddown, 54 hidden)
++ = Active Route, - = Last Active, * = Both
+
+A V Destination        P Prf   Metric 1   Metric 2  Next hop        AS path
+* V 93.56.0.0/14       B 170        110            >169.254.63.100  12874 I
+
+inet.0: 1325501 destinations, 1899296 routes (1325455 active, 0 holddown, 54 hidden)
++ = Active Route, - = Last Active, * = Both
+
+A V Destination        P Prf   Metric 1   Metric 2  Next hop        AS path
+* V 93.62.0.0/15       B 170        110            >169.254.63.100  12874 I
+
+inet.0: 1325501 destinations, 1899296 routes (1325455 active, 0 holddown, 54 hidden)
++ = Active Route, - = Last Active, * = Both
+
+A V Destination        P Prf   Metric 1   Metric 2  Next hop        AS path
+* V 82.143.0.0/18      B 170        110            >169.254.63.100  12874 29449 I
+
+inet.0: 1325501 destinations, 1899296 routes (1325455 active, 0 holddown, 54 hidden)
++ = Active Route, - = Last Active, * = Both
+
+A V Destination        P Prf   Metric 1   Metric 2  Next hop        AS path
+* V 46.37.224.0/19     B 170        110            >169.254.63.100  12874 29449 I
+
+inet.0: 1325501 destinations, 1899296 routes (1325455 active, 0 holddown, 54 hidden)
++ = Active Route, - = Last Active, * = Both
+
+A V Destination        P Prf   Metric 1   Metric 2  Next hop        AS path
+* V 82.143.0.0/18      B 170        110            >169.254.63.100  12874 29449 I

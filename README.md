@@ -1,0 +1,149 @@
+# Looking glass AS59715
+
+The public looking glass of AS59715 (SBTAP, San Benedetto del Tronto and Ascoli Piceno, Italy).
+
+It runs at **https://lg.as59715.net/**. This repository holds the code that runs there, published so that
+anyone can read how the answers are produced and reuse what is useful. It was written for one network and
+two Juniper routers: it is not a turnkey product, and installing it elsewhere means editing
+`app/config.php` and the files in `deploy/`.
+
+The page is in English. Code comments and the notes in `deploy/` are in Italian.
+
+## What it does
+
+Eight commands, each sent to one of the two border routers:
+
+| Command | What the router runs |
+|---|---|
+| bgp summary | `show bgp summary`: eBGP sessions with public AS numbers, the iBGP session between the two routers, AS112, Team Cymru |
+| bgp detail route | `show route <address or prefix> detail`, every path with its attributes |
+| bgp route as-path-regex | `show route aspath-regex "<regex>" terse` |
+| bgp route as-path-number | the same search for one AS number |
+| ping | `ping` to an address or host name |
+| udp traceroute | `traceroute`, with AS numbers and without reverse DNS |
+| icmp traceroute (mtr) | `traceroute monitor`, with loss and timings for each hop |
+| rpki check | ROA validity of a prefix and origin AS, asked to a Routinator instance, without the routers |
+
+Around the answers:
+
+- **AS names, flags, ROA and ASPA.** Each AS number shows its name and country of registration (RIPE NCC
+  `asn.txt`), the ROA validity of the route and whether the AS has an ASPA object. A check that fails is
+  shown as "not checked", never as "no ROA" or "no ASPA".
+- **BGP communities.** Named from the network's own list, the well-known ones and the NLNOG dictionary.
+- **Path map.** For the active path of a route, a small map shows the router and the place where the
+  upstream says it learned the route, taken only from the upstream's own location community. No address
+  geolocation.
+- **Saved results.** Every successful answer gets a permanent link (`/?id=...`) kept for 365 days. Opening
+  it does not query the routers.
+- **Guide.** A collapsed "How to use this looking glass" box explains the commands, the markers and the
+  limits, which it reads from the configuration.
+
+The page works without JavaScript; the only script shows the waiting notice and the copy button. A visit
+makes no request to third parties. The page was checked with axe-core against WCAG 2.2 AA in the light and
+dark themes.
+
+## How a query reaches a router
+
+```
+browser → reverse proxy → nginx → PHP-FPM pool (site user)
+        → sudo -n -u lgssh /usr/local/sbin/lg-runner <router> <type> <address>
+        → ssh (one persistent connection per router) → router, Junos user "lg"
+```
+
+- **Fixed commands.** `app/lg.php` validates the input (public addresses only, canonical form) and builds
+  one of a fixed set of commands. Host names are resolved by the page; the runner receives only an address.
+- **The web process cannot read the SSH key.** The key belongs to a separate system user, `lgssh`. The site
+  user can only ask the runner through one sudo rule, and the runner validates everything again. Code
+  running as the site user gets those commands and nothing else.
+- **Restricted Junos user.** The login class in `deploy/junos-lg.set` denies configuration, shell, file,
+  request, ssh, telnet and every `show` other than `show route` and `show bgp summary`. A Junos class
+  cannot limit values and options or the `| save` pipes, which is why the key is kept away from the web
+  process. The notes in that file record what the class can and cannot do.
+- **One query at a time per router.** The routers limit SSH connections, so the looking glass keeps one
+  persistent connection per router and queues the queries.
+- **Limits.** 10 uncached queries per minute and 100 per hour per visitor (IPv6 counted per /64), 20 per
+  minute per router, 3 per minute and 30 per hour for AS path searches, a 60 second cache.
+- **Output is escaped.** Everything that comes from routers, DNS, RIPE, NLNOG, Routinator or the visitor is
+  escaped before it reaches the page, and the page is served with a Content-Security-Policy that allows
+  only the site's own script and style sheet. `tests/xss.php` puts hostile data in every such field and
+  reads the page with an HTML5 parser.
+- **Robots and AI.** Queries are for people. Clients that declare themselves as robots, crawlers or scripts
+  in their User-Agent can read the page and saved results but get a 403 when they try to run a query. AI
+  crawlers, assistants and agents get a 403 on every page. See `public_html/robots.txt`, `LG_ROBOT_RE` and
+  `LG_AI_NAMES` in `app/lg.php`. A client that presents itself as a browser passes; the limits above still
+  apply to it.
+- **Logging.** One JSON line per query: time, visitor address, router, command, argument, outcome. The page
+  says so, and the log is kept for 12 months.
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job), `config.php` |
+| `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
+| `deploy/` | the files installed outside the site folder: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration, Junos login class |
+| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page) and `xss.php` (HTML injection) |
+| `fixtures/` | router answers used by the tests |
+| `vendor/` | third-party data and licences |
+
+## Requirements
+
+- PHP 8.5 with PDO SQLite and curl (CLI and FPM). The tests use `Dom\HTMLDocument`.
+- nginx, sudo, an OpenSSH client and systemd on the web server.
+- Routers running Junos: the commands and the JSON parsing are specific to it.
+- A Routinator instance for ROA validity and ASPA objects (`rpki_api` in `app/config.php`).
+
+## Installing, in outline
+
+The site lives in one folder (`/mnt/www/sites/lg.as59715.net/` in production; set `LG_BASE` and the paths
+in `deploy/` to change it):
+
+```
+public_html/   web root, written only by root
+app/           read by the PHP pool and by lgssh, written only by root
+ssh/           owned by lgssh, mode 700: config, private key (600), known_hosts
+run/           owned by lgssh, mode 700: SSH control sockets, locks, per-router limits
+var/           owned by the site user, mode 700: cache, per-visitor limits, saved results
+data/          owned by the site user: lg.sqlite, written by the timer
+log/           query log
+vendor/        community dictionary and licences
+```
+
+1. On each router, create the restricted user with `deploy/junos-lg.set` and the public key of `lgssh`.
+2. Create the two system users (the site user and `lgssh`) and the folders above.
+3. Edit `app/config.php`: routers, source addresses, limits, public URL, contact.
+4. Install `deploy/ssh_config` as `ssh/config`, `deploy/lg-runner` as `/usr/local/sbin/lg-runner`, the sudo
+   rule, the PHP-FPM pool, the nginx virtual hosts and the `lg-refresh` service and timer.
+5. Run `app/refresh.php --force` once as the site user to load AS names, ASPA objects and communities.
+
+## Tests
+
+Both run without routers and without network access:
+
+```
+php tests/run.php
+php tests/xss.php
+```
+
+## What differs from production
+
+- Addresses of internal systems, router ids and the addresses of BGP sessions that the page does not show
+  were replaced with documentation ranges (`198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`) in the
+  configuration, the fixtures, the tests and the files in `deploy/`; so was the software release of the
+  routers. Addresses that the page shows to any visitor (traceroute hops, next hops of external
+  neighbours, the link between the two routers) are real. The fixtures are otherwise real answers from
+  the two routers.
+- The SSH client configuration in `deploy/ssh_config` carries example addresses and port.
+- `public_html/logo-sbtap.png` and `public_html/favicon.ico` are grey placeholders: the SBTAP logo is not
+  part of this repository.
+- The operations notes of the production installation are not included.
+
+## Licence
+
+Copyright © 2026 Antonio Prado.
+
+Licensed under the European Union Public Licence, version 1.2 (EUPL-1.2): see `LICENSE`.
+
+Third-party material keeps its own licence: see `THIRD-PARTY-NOTICES.md`.
+
+Contact: noc@as59715.net

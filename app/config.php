@@ -1,0 +1,115 @@
+<?php
+// Configurazione del looking glass pubblico di AS59715.
+// Nessun segreto qui: la chiave SSH sta in ssh/ (utente lg, 0600).
+declare(strict_types=1);
+
+$base = getenv('LG_BASE') ?: '/mnt/www/sites/lg.as59715.net';
+
+return [
+    'base'       => $base,
+    'var'        => $base . '/var',   // utente lg: cache e limiti per visitatore
+    'run'        => $base . '/run',   // utente lgssh: socket ControlMaster, lock e limiti per router
+    'ssh_bin'    => '/usr/bin/ssh',
+    'ssh_config' => $base . '/ssh/config',
+
+    // Il sito (lg) non legge la chiave: chiede al runner, che gira come lgssh via sudo
+    // (/etc/sudoers.d/lg_as59715_net) e ricontrolla tutto prima di costruire il comando.
+    'sudo_bin'    => '/usr/bin/sudo',
+    'runner'      => '/usr/local/sbin/lg-runner',
+    'runner_user' => 'lgssh',
+
+    // Chiave = valore del parametro r. 'host' è l'alias in ssh/config.
+    'routers' => [
+        // lon/lat: centro della città, per la mappa della vista detail (app/map.php).
+        // source4: origine pubblica di ping e traceroute IPv4. Senza, il router usa l'indirizzo
+        // dell'interfaccia d'uscita, e verso le destinazioni raggiunte attraverso l'altro router
+        // è il link-local 169.254.63.x: le risposte non tornano (trace fermo al primo salto).
+        'sbt' => ['host' => 'edge-01-sbt', 'place' => 'San Benedetto del Tronto', 'source4' => '185.5.200.1', 'lon' => 13.883, 'lat' => 42.944],
+        'ap'  => ['host' => 'edge-01-ap',  'place' => 'Ascoli Piceno',            'source4' => '185.5.202.1', 'lon' => 13.575, 'lat' => 42.854],
+    ],
+
+    // I router limitano numero e frequenza delle connessioni SSH, per
+    // tutti: il LG tiene UNA connessione persistente per router (ControlMaster)
+    // e fa passare una domanda alla volta.
+    'ssh_persist'   => 600,  // secondi di vita della connessione inattiva
+    'queue_wait'    => 25,   // attesa massima in coda per il router (s)
+    'timeout'       => 20,   // show route, ping (s)
+    'timeout_trace' => 30,   // traceroute (s): oltre si mostra il parziale
+    'max_output'    => 1048576,
+
+    'cache_ttl'     => 60,   // stessa domanda allo stesso router entro 60 s = risposta in cache
+
+    // [finestra in secondi => massimo di richieste non in cache]
+    'client_limits' => [60 => 10, 3600 => 100],
+    'router_limits' => [60 => 20],
+    // ricerche per regex/ASN (scorrono tutta la tabella): limite più stretto per visitatore
+    'heavy_limits'  => [60 => 3, 3600 => 30],
+    // output massimo per comando, per tipo (oltre si taglia e si chiude la sessione)
+    'max_output_type' => ['aspath' => 65536, 'asn' => 65536, 'summary' => 524288],
+
+    // Dati di contorno (app/data.php): database scritto dal timer lg-refresh come utente lg.
+    'data_db'        => $base . '/data/lg.sqlite',
+    'rpki_api'       => 'https://rpki.as59715.net',   // Routinator di AS59715
+    'rpki_timeout'   => 1.5,    // s per richiesta di validità ROA
+    'enrich_budget'  => 2.5,    // s in tutto per le richieste ROA di una pagina
+    'enrich_ttl'     => 900,    // cache delle validità ROA (un giro di Routinator)
+    'aspa_max_age'   => 7200,   // ASPA più vecchi di così = "non verificato"
+    'aspa_min_count' => 1000,   // sotto questa soglia il download si considera rotto
+    'asn_source'     => 'https://ftp.ripe.net/ripe/asnames/asn.txt',
+    'asn_refresh'    => 86400,
+    'asn_min_count'  => 50000,
+    'nlnog_dir'      => $base . '/vendor/nlnog/communities',
+    'flags_dir'      => $base . '/public_html/flags',
+    'http_ua'        => 'AS59715-looking-glass/1.0 (+https://lg.as59715.net/)',
+
+    // Log delle domande: una riga JSON per domanda eseguita (IP del visitatore, router, comando,
+    // argomento, esito, durata). Ruotato ogni giorno e tenuto 365 giorni da /etc/logrotate.d/siti-web
+    // (schema /mnt/www/sites/*/log/access_*.log). '' = disattivato.
+    'query_log'      => $base . '/log/access_queries.log',
+
+    // Risultati salvati con indirizzo permanente (/?id=...): giorni di conservazione e indirizzo pubblico.
+    'snapshot_days'  => 365,
+    'public_url'     => 'https://lg.as59715.net/',
+
+    // Indirizzo per le segnalazioni mostrato a piè di pagina ('' = nessuno).
+    'contact' => 'noc@as59715.net',
+
+    // Autore dichiarato nei metadati della pagina (<meta name="author">; '' = nessuno).
+    'author' => 'Antonio Prado',
+
+    // Numerazione dei feed della blackhole (59715:<n>), uguale a FEED_NAMES
+    // in blackhole_api.py.
+    'feeds' => [
+        50 => 'AGID', 60 => 'MANUAL', 61 => 'FEODO',
+        62 => 'SPAMHAUS DROP', 63 => 'SPAMHAUS EDROP', 64 => 'SPAMHAUS DROPv6',
+        65 => 'DSHIELD', 67 => 'MYIP v6', 69 => 'BLOCKLIST.DE',
+        70 => 'TOR', 71 => 'CINSSCORE', 72 => 'HONEYPOT',
+        73 => 'PALLEBONE', 74 => 'MITRA', 75 => 'ULTIMATE',
+        76 => 'GNX', 77 => 'SHADOWHACKER', 78 => 'SHADOWHOSTING', 79 => 'PIRACY',
+        80 => 'IPSUM', 81 => 'GREENSNOW', 82 => 'ET COMPROMISED',
+        83 => 'TURRIS', 84 => 'C2INTEL', 85 => 'BINARY DEFENSE', 86 => 'INTERSERVER',
+        87 => 'ABUSEIPDB', 88 => 'DATA-SHIELD', 89 => 'SBLAM', 90 => 'STOPFORUMSPAM',
+    ],
+    // bgp summary: oltre all'eBGP con AS pubblici si mostrano l'iBGP tra i due router (riconosciuto
+    // dall'indirizzo del vicino, che non viene mostrato) e AS112. Gli altri iBGP (server blackhole) no.
+    'summary_ibgp_peers' => [
+        '169.254.63.74' => 'edge-01-sbt', '2a02:cdc5:9715:169:169:254:63:74' => 'edge-01-sbt',
+        '169.254.63.100' => 'edge-01-ap', '2a02:cdc5:9715:169:169:254:63:100' => 'edge-01-ap',
+    ],
+    'summary_show_asn' => [112],
+    // sessioni con AS riservati mostrate comunque, con un'etichetta (sui nostri router li usa solo Team Cymru)
+    'summary_labels' => [
+        64496 => 'Team Cymru UTRS',
+        65332 => 'Team Cymru BOGONS',
+    ],
+    'manual_feed'         => 60,
+    // Feed spenti in BLACKHOLE.sh: restano in 'feeds' (come FEED_NAMES) ma non compaiono
+    // nella legenda pubblica né come etichetta. Aggiornare quando si spegne o riaccende un feed.
+    'feeds_disabled'      => [63, 67, 73, 75, 76, 77, 78, 89],
+    // Server blackhole di cui conosciamo la numerazione dei feed: solo sulle
+    // instradamenti ricevuti da questi si mostra il nome del feed. Per gli altri
+    // (il secondo server, 198.51.100.131) si mostra la community grezza finché
+    // il proprietario non conferma che la numerazione è la stessa.
+    'feed_sources'        => ['198.51.100.243'],
+    'blackhole_community' => '59715:666',
+];

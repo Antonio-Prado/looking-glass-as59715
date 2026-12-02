@@ -1,0 +1,4 @@
+PING 1.0.164.165 (1.0.164.165): 56 data bytes
+
+--- 1.0.164.165 ping statistics ---
+2 packets transmitted, 0 packets received, 100% packet loss

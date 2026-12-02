@@ -1,0 +1,1921 @@
+{
+    "bgp-information" : [
+    {
+        "attributes" : {"xmlns" : "http://xml.juniper.net/junos/0.0R0/junos-routing"}, 
+        "bgp-thread-mode" : [
+        {
+            "data" : "BGP I/O"
+        }
+        ], 
+        "thread-state" : [
+        {
+        }
+        ], 
+        "default-ebgp-advertise-mode" : [
+        {
+            "data" : "accept"
+        }
+        ], 
+        "default-ebgp-receive-mode" : [
+        {
+            "data" : "accept"
+        }
+        ], 
+        "group-count" : [
+        {
+            "data" : "16"
+        }
+        ], 
+        "peer-count" : [
+        {
+            "data" : "22"
+        }
+        ], 
+        "down-peer-count" : [
+        {
+            "data" : "4"
+        }
+        ], 
+        "bgp-rib" : [
+        {
+            "attributes" : {"junos:style" : "brief"}, 
+            "name" : [
+            {
+                "data" : "inet.0"
+            }
+            ], 
+            "total-prefix-count" : [
+            {
+                "data" : "1899583"
+            }
+            ], 
+            "received-prefix-count" : [
+            {
+                "data" : "1899583"
+            }
+            ], 
+            "accepted-prefix-count" : [
+            {
+                "data" : "1899504"
+            }
+            ], 
+            "active-prefix-count" : [
+            {
+                "data" : "1325415"
+            }
+            ], 
+            "suppressed-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "history-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "damped-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "total-external-prefix-count" : [
+            {
+                "data" : "1073298"
+            }
+            ], 
+            "active-external-prefix-count" : [
+            {
+                "data" : "953233"
+            }
+            ], 
+            "accepted-external-prefix-count" : [
+            {
+                "data" : "1073219"
+            }
+            ], 
+            "suppressed-external-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "total-internal-prefix-count" : [
+            {
+                "data" : "826285"
+            }
+            ], 
+            "active-internal-prefix-count" : [
+            {
+                "data" : "372182"
+            }
+            ], 
+            "accepted-internal-prefix-count" : [
+            {
+                "data" : "826285"
+            }
+            ], 
+            "suppressed-internal-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "pending-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "bgp-rib-state" : [
+            {
+                "data" : "BGP restart is complete"
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "brief"}, 
+            "name" : [
+            {
+                "data" : "inet6.0"
+            }
+            ], 
+            "total-prefix-count" : [
+            {
+                "data" : "897358"
+            }
+            ], 
+            "received-prefix-count" : [
+            {
+                "data" : "897358"
+            }
+            ], 
+            "accepted-prefix-count" : [
+            {
+                "data" : "897336"
+            }
+            ], 
+            "active-prefix-count" : [
+            {
+                "data" : "424409"
+            }
+            ], 
+            "suppressed-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "history-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "damped-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "total-external-prefix-count" : [
+            {
+                "data" : "564660"
+            }
+            ], 
+            "active-external-prefix-count" : [
+            {
+                "data" : "352527"
+            }
+            ], 
+            "accepted-external-prefix-count" : [
+            {
+                "data" : "564638"
+            }
+            ], 
+            "suppressed-external-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "total-internal-prefix-count" : [
+            {
+                "data" : "332698"
+            }
+            ], 
+            "active-internal-prefix-count" : [
+            {
+                "data" : "71882"
+            }
+            ], 
+            "accepted-internal-prefix-count" : [
+            {
+                "data" : "332698"
+            }
+            ], 
+            "suppressed-internal-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "pending-prefix-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "bgp-rib-state" : [
+            {
+                "data" : "BGP restart is complete"
+            }
+            ]
+        }
+        ], 
+        "bgp-peer" : [
+        {
+            "attributes" : {"junos:style" : "terse", 
+                            "heading" : "Peer                     AS      InPkt     OutPkt    OutQ   Flaps Last Up/Dwn State|#Active/Received/Accepted/Damped..."
+                           }, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.10"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "64496"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3w0d 20:48:54", 
+                "attributes" : {"junos:seconds" : "1889334"}
+            }
+            ], 
+            "description" : [
+            {
+                "data" : "Team Cymru Unwanted Traffic Removal Service 2.0"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Active"
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.11"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "64496"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3w0d 20:48:54", 
+                "attributes" : {"junos:seconds" : "1889334"}
+            }
+            ], 
+            "description" : [
+            {
+                "data" : "Team Cymru Unwanted Traffic Removal Service 2.0"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Active"
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.12"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "397601"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "11331"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "3710965"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "606"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "4d 1:33:43", 
+                "attributes" : {"junos:seconds" : "351223"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "89.221.32.156"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "6762"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "4017603"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "11967"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "5"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "4d 1:33:41", 
+                "attributes" : {"junos:seconds" : "351221"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "953191"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "1073256"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "1073177"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "169.254.63.100"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "59715"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "3655610"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "15404599"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "1"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3w0d 20:24:17", 
+                "attributes" : {"junos:seconds" : "1887857"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "148940"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "589863"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "589863"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.20"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "197068"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "21381"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "7623229"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "11"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3d 17:05:00", 
+                "attributes" : {"junos:seconds" : "320700"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }, 
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "198.51.100.243"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "59715"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "3498"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "1015"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "2"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "8:16:00", 
+                "attributes" : {"junos:seconds" : "29760"}
+            }
+            ], 
+            "notify-message-recv" : [
+            {
+                "data" : "bgpd shutting down"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "204989"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "204989"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "204989"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }, 
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "3796"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "3796"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "3796"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "198.51.100.241"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "112"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "994"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "1014"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "6"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "8:15:53", 
+                "attributes" : {"junos:seconds" : "29753"}
+            }
+            ], 
+            "notify-message-recv" : [
+            {
+                "data" : "bgpd shutting down"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "198.51.100.131"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "59715"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "71948"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "64742"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "1"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3w0d 20:22:14", 
+                "attributes" : {"junos:seconds" : "1887734"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "18253"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "31433"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "31433"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }, 
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "641"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "641"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "641"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.21"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "199036"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "11705"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "3829733"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "7"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "4d 1:31:14", 
+                "attributes" : {"junos:seconds" : "351074"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.13"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "65332"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3w0d 20:48:54", 
+                "attributes" : {"junos:seconds" : "1889334"}
+            }
+            ], 
+            "description" : [
+            {
+                "data" : "peering to receive bogons from CYMRU"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Active"
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.14"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "65332"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3w0d 20:48:54", 
+                "attributes" : {"junos:seconds" : "1889334"}
+            }
+            ], 
+            "description" : [
+            {
+                "data" : "peering to receive bogons from CYMRU"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Connect"
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "203.0.113.16"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "64496"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "12735"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "11964"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "4"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "4d 1:33:20", 
+                "attributes" : {"junos:seconds" : "351200"}
+            }
+            ], 
+            "description" : [
+            {
+                "data" : "Team Cymru Unwanted Traffic Removal Service 2.0"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "40"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "40"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "40"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }, 
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "5"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:db8:c::20"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "199036"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "11709"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "7789913"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "8"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "4d 1:33:31", 
+                "attributes" : {"junos:seconds" : "351211"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:db8:c::12"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "397601"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "7521"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "5117133"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "12"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "2d 16:45:00", 
+                "attributes" : {"junos:seconds" : "233100"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:41a8:60:2::79"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "6762"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "7494712"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "11967"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "5"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "4d 1:33:39", 
+                "attributes" : {"junos:seconds" : "351219"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "193566"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "246740"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "246723"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:db8:c::13"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "65332"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "7996"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "7919"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "11"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "2d 16:34:59", 
+                "attributes" : {"junos:seconds" : "232499"}
+            }
+            ], 
+            "description" : [
+            {
+                "data" : "peering to receive bogons from CYMRU"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "158928"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "158954"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "158954"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:db8:c::14"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "65332"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "5661"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "5538"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "12"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "1d 21:09:16", 
+                "attributes" : {"junos:seconds" : "162556"}
+            }
+            ], 
+            "description" : [
+            {
+                "data" : "peering to receive bogons from CYMRU"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "26"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "158954"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "158954"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:db8:c::11"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "64496"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "10636"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "10625"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "7"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3d 14:39:04", 
+                "attributes" : {"junos:seconds" : "311944"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "5"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "5"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "5"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:db8:c::10"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "64496"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "11966"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "11964"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "7"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "4d 1:33:41", 
+                "attributes" : {"junos:seconds" : "351221"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2001:db8:0:0:198:51:100:241"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "112"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "994"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "1015"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "5"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "8:15:52", 
+                "attributes" : {"junos:seconds" : "29752"}
+            }
+            ], 
+            "notify-message-recv" : [
+            {
+                "data" : "bgpd shutting down"
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "2"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }, 
+        {
+            "attributes" : {"junos:style" : "terse"}, 
+            "peer-address" : [
+            {
+                "data" : "2a02:cdc5:9715:169:169:254:63:100"
+            }
+            ], 
+            "peer-as" : [
+            {
+                "data" : "59715"
+            }
+            ], 
+            "input-messages" : [
+            {
+                "data" : "4960204"
+            }
+            ], 
+            "output-messages" : [
+            {
+                "data" : "21075491"
+            }
+            ], 
+            "route-queue-count" : [
+            {
+                "data" : "0"
+            }
+            ], 
+            "flap-count" : [
+            {
+                "data" : "1"
+            }
+            ], 
+            "elapsed-time" : [
+            {
+                "data" : "3w0d 20:24:12", 
+                "attributes" : {"junos:seconds" : "1887852"}
+            }
+            ], 
+            "peer-state" : [
+            {
+                "data" : "Established", 
+                "attributes" : {"junos:format" : "Establ"}
+            }
+            ], 
+            "bgp-rib" : [
+            {
+                "attributes" : {"junos:style" : "terse"}, 
+                "name" : [
+                {
+                    "data" : "inet6.0"
+                }
+                ], 
+                "active-prefix-count" : [
+                {
+                    "data" : "67445"
+                }
+                ], 
+                "received-prefix-count" : [
+                {
+                    "data" : "328261"
+                }
+                ], 
+                "accepted-prefix-count" : [
+                {
+                    "data" : "328261"
+                }
+                ], 
+                "suppressed-prefix-count" : [
+                {
+                    "data" : "0"
+                }
+                ]
+            }
+            ]
+        }
+        ]
+    }
+    ]
+}

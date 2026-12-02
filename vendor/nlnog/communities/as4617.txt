@@ -1,0 +1,207 @@
+# https://www.de-cix.net/en/resources/service-information/route-server-guides/informational-bgp-communities
+#
+# List of ASNs:
+# https://www.de-cix.net/en/resources/service-information/route-server-guides/action-bgp-communities
+# Note that as4617.txt is symlinked to this src_decix.txt file
+#
+# That covers the following IX + ASN:
+#
+#-BEGIN_ASN
+# ASEAN			38137
+# Athens (SEECIX)	56858
+# Barcelona		57802
+# Brunei (Borneo-IX)	4617
+# Chicago		62760
+# Copenhagen		201561
+# Dallas		62499
+# Dubai (UAE-IX)	61374
+# Dusseldorf		56890
+# Esbjerg		200225
+# Frankfurt		6695
+# Hamburg		43252
+# Helsinki		201560
+# Istanbul		20715
+# Jakarta		9748
+# Karachi (Pakistan IE)	140307
+# Kristiansand		201537
+# Kuala Lumpur		38194
+# Lisbon		43729
+# Madrid		48793
+# Malaysia		38175
+# Marseille		20717
+# Mexico		272394
+# Munich		47228
+# New York		63034
+# Nordics		201410
+# Oslo			201526
+# Palermo		25083
+# Penang (PIX)		133086
+# Phoenix		400330
+# Richmond		393752
+# Ruhr-CIX		57819
+#-END_ASN
+
+# Continents
+4617:1914:150,Continent: Europe
+4617:1914:2,Continent: Africa
+4617:1914:19,Continent: Americas
+4617:1914:142,Continent: Asia
+4617:1914:65535,Continent: Unknown
+
+# Countries
+4617:1913:276,Country: Germany
+4617:1913:250,Country: France
+4617:1913:380,Country: Italy
+4617:1913:724,Country: Spain
+4617:1913:620,Country: Portugal
+4617:1913:300,Country: Greece
+4617:1913:578,Country: Norway
+4617:1913:208,Country: Denmark
+4617:1913:246,Country: Finland
+4617:1913:528,Country: Netherlands
+4617:1913:154,Region: Northern Europe, Norway/Denmark/Finland/Germany
+
+4617:1913:566,Country: Nigeria
+4617:1913:180,Country: D.R.Congo
+
+4617:1913:484,Country: Mexico
+4617:1913:840,Country: USA
+4617:1913:784,Country: United Arab Emirates
+4617:1913:792,Country: Türkiye
+4617:1913:458,Country: Malaysia
+4617:1913:702,Country: Republic of Singapore 
+4617:1913:400,Country: Jordan
+4617:1913:368,Country: Iraq
+4617:1913:586,Country: Pakistan
+4617:1913:392,Country: Japan
+4617:1913:360,Country: Indonesia
+4617:1913:96,Country: Brunei
+4617:1913:35,Region: South-eastern Asia: Malaysia, Singapore, Brunei
+
+4617:1913:65535,Country: Unknown
+
+# Metros
+4617:1912:0,Metro: FRA
+4617:1912:1,Metro: MUC
+4617:1912:2,Metro: HAM
+4617:1912:9,Metro: DUS
+4617:1912:20,Metro: DTH (Ruhr-CIX)
+4617:1912:27,Metro: LEJ
+4617:1912:6,Metro: MRS
+4617:1912:5,Metro: PMO
+4617:1912:10,Metro: MAD
+4617:1912:21,Metro: BCN
+4617:1912:11,Metro: LIS
+4617:1912:12,Metro: ATH (SEECIX)
+4617:1912:31,Metro: OSL
+4617:1912:32,Metro: KRS
+4617:1912:36,Metro: EBJ
+4617:1912:33,Metro: CPH
+4617:1912:34,Metro: HEL
+4617:1912:42,Metro: AMS
+4617:1912:29,Metro: LOS (AF-CIX)
+4617:1912:35,Metro: FIH (ACIX)
+4617:1912:50,Metro: MEX
+4617:1912:4,Metro: NYC
+4617:1912:8,Metro: DFW
+4617:1912:14,Metro: ORD
+4617:1912:24,Metro: PHX
+4617:1912:22,Metro: RIC
+4617:1912:40,Metro: SEA
+4617:1912:3,Metro: DXB
+4617:1912:7,Metro: IST
+4617:1912:18,Metro: JHB
+4617:1912:17,Metro: KUL
+4617:1912:41,Metro: PEN
+4617:1912:16,Metro: SIN
+4617:1912:38,Metro: AQJ
+4617:1912:39,Metro: BGW
+4617:1912:47,Metro: KHI
+4617:1912:44,Metro: TYO
+4617:1912:45,Metro: OSA
+4617:1912:48,Metro: JKT
+4617:1912:19,BWN (Borneo- IX)
+4617:1912:65535,Metro: Unknown
+
+# Switches
+4617:1911:82,Switch: edge02.fra12
+4617:1911:89,Switch: edge02.fra2
+4617:1911:90,Switch: edge02.fra6
+4617:1911:105,Switch: edge01.fra10
+4617:1911:163,Switch: edge02.fra9
+4617:1911:172,Switch: edge03.fra12
+4617:1911:179,Switch: edge01.fra5
+4617:1911:96,Switch: edge02.muc1
+4617:1911:122,Switch: edge03.ham1
+4617:1911:93,Switch: edge02.dus1
+4617:1911:115,Switch: edge01.dtm1
+4617:1911:97,Switch: edge02.mrs1
+4617:1911:180,Switch: edge02.pmo1
+4617:1911:77,Switch: edge02.mad1
+4617:1911:92,Switch: edge02.mad3
+4617:1911:103,Switch: edge01.mad4
+4617:1911:116,Switch: edge01.bcn1
+4617:1911:138,Switch: edge02.lis1
+4617:1911:182,Switch: edge01.lis3
+4617:1911:101,Switch: edge01.ath1
+4617:1911:144,Switch: edge01.osl1
+4617:1911:145,Switch: edge01.krs1
+4617:1911:157,Switch: edge01.ebj1
+4617:1911:146,Switch: edge01.cph1
+4617:1911:147,Switch: edge01.hel1
+4617:1911:167,Switch: edge01.ams1
+4617:1911:168,Switch: edge01.ams2
+4617:1911:169,Switch: edge01.ams3
+4617:1911:148,Switch: edge01.los1
+4617:1911:149,Switch: edge01.fih1
+4617:1911:192,Switch: edge01.mex1
+4617:1911:193,Switch: edge01.mex2
+4617:1911:194,Switch: edge01.mex3
+4617:1911:127,Switch: edge02.nyc1
+4617:1911:128,Switch: edge03.nyc3
+4617:1911:87,Switch: edge02.nyc5
+4617:1911:196,Switch: edge03.nyc6
+4617:1911:124,Switch: edge02.nyc8
+4617:1911:170,Switch: edge02.nyc17
+4617:1911:73,Switch: edge01.dfw1
+4617:1911:104,Switch: edge02.dfw8
+4617:1911:123,Switch: edge01.dfw10
+4617:1911:135,Switch: edge01.dfw11
+4617:1911:110,Switch: edge01.ord1
+4617:1911:183,Switch: edge02.ord1
+4617:1911:132,Switch: edge02.ord2
+4617:1911:125,Switch: edge01.ord6
+4617:1911:184,Switch: edge01.ord3
+4617:1911:130,Switch: edge01.phx1
+4617:1911:131,Switch: edge01.phx2
+4617:1911:143,Switch: edge01.phx3
+4617:1911:178,Switch: edge01.phx4
+4617:1911:117,Switch: edge01.ric1
+4617:1911:118,Switch: edge01.ric2
+4617:1911:119,Switch: edge01.ric3
+4617:1911:160,Switch: edge01.sea1
+4617:1911:161,Switch: edge01.sea2
+4617:1911:50,Switch: sw001.dxb1
+4617:1911:79,Switch: edge01.dxb1
+4617:1911:80,Switch: edge01.dxb2
+4617:1911:81,Switch: edge02.dxb2
+4617:1911:133,Switch: edge02.ist1
+4617:1911:139,Switch: edge01.ist5
+4617:1911:158,Switch: edge02.ist2
+4617:1911:108,Switch: edge01.jhb1
+4617:1911:109,Switch: edge01.jhb2
+4617:1911:106,Switch: edge01.kul1
+4617:1911:107,Switch: edge01.kul2
+4617:1911:166,Switch: edge01.pen1
+4617:1911:113,Switch: edge01.sin1
+4617:1911:171,Switch: edge01.sin2
+4617:1911:162,Switch: edge01.aqj1
+4617:1911:164,Switch: edge01.bgw1
+4617:1911:175,Switch: edge01.khi1
+4617:1911:174,Switch: edge01.tyo1
+4617:1911:173,Switch: edge01.osa1
+4617:1911:185,Switch: edge01.jkt1
+4617:1911:186,Switch: edge01.jkt2
+4617:1911:112,Switch: edge01.bwn1
+4617:1911:65535,Switch: Unknown
+

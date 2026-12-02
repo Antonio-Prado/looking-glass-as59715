@@ -1,0 +1,8 @@
+393577:0:12,Route originated from transit provider
+393577:0:13,Route originated from an internet exchange
+393577:0:14,Route originated from direct peer
+393577:0:15,Route originated from downstream
+393577:0:16,Route originated from internal router
+393577:0:69,Do not announce to route servers
+393577:0:70,Prepend 393577 1x to tier 1 providers
+393577:0:666,Remote triggered blackhole

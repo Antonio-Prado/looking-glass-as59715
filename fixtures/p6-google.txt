@@ -1,0 +1,10 @@
+PING6(56=40+8+8 bytes) 2001:41a8:60:2::7a --> 2001:4860:4860::8888
+16 bytes from 2001:4860:4860::8888, icmp_seq=0 hlim=120 time=18.018 ms
+16 bytes from 2001:4860:4860::8888, icmp_seq=1 hlim=120 time=25.162 ms
+16 bytes from 2001:4860:4860::8888, icmp_seq=2 hlim=120 time=22.199 ms
+16 bytes from 2001:4860:4860::8888, icmp_seq=3 hlim=120 time=17.827 ms
+16 bytes from 2001:4860:4860::8888, icmp_seq=4 hlim=120 time=27.241 ms
+
+--- 2001:4860:4860::8888 ping6 statistics ---
+5 packets transmitted, 5 packets received, 0% packet loss
+round-trip min/avg/max/std-dev = 17.827/22.089/27.241/3.761 ms

@@ -1,0 +1,4 @@
+PING 203.0.113.5 (203.0.113.5): 56 data bytes
+
+--- 203.0.113.5 ping statistics ---
+2 packets transmitted, 0 packets received, 100% packet loss

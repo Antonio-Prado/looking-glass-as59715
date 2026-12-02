@@ -1,0 +1,8 @@
+# Runtime state of an installation: never part of the repository
+/ssh/
+/run/
+/var/
+/data/
+/log/
+/tmp/
+.DS_Store
