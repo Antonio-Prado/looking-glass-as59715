@@ -9,6 +9,8 @@ two Juniper routers: it is not a turnkey product, and installing it elsewhere me
 
 The page is in English. Code comments and the notes in `deploy/` are in Italian.
 
+![The looking glass: choice of router and command, and the argument field](docs/screenshots/home.png)
+
 ## What it does
 
 Eight commands, each sent to one of the two border routers:
@@ -41,6 +43,32 @@ Around the answers:
 The page works without JavaScript; the only script shows the waiting notice and the copy button. A visit
 makes no request to third parties. The page was checked with axe-core against WCAG 2.2 AA in the light and
 dark themes.
+
+## Screenshots
+
+Saved results of the production site, taken on 2 December 2026. Select an image to see it full size.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/bgp-detail.png"><img src="docs/screenshots/bgp-detail.png" alt="bgp detail route for 8.8.8.8: the active path with AS path, flags, ASPA and ROA markers, communities, and the path map from San Benedetto del Tronto to Milano"></a>
+<br><b>bgp detail route</b>: every path with its attributes; for the active one, the map of where the upstream says it learned the route.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/bgp-summary.png"><img src="docs/screenshots/bgp-summary.png" alt="bgp summary: one row per BGP session with neighbor AS, address family, state, time up and received, accepted and active prefixes"></a>
+<br><b>bgp summary</b>: the sessions the page is allowed to show, without neighbor addresses.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/mtr.png"><img src="docs/screenshots/mtr.png" alt="icmp traceroute (mtr) to one.one.one.one: five hops with AS number, loss and round-trip times, and the permanent link to the result"></a>
+<br><b>icmp traceroute (mtr)</b>: loss and timings for each hop, with the AS of the covering route.
+</td>
+<td width="50%" valign="top">
+Every answer ends with its permanent link. A saved result says when and where it was measured, and shows the answer as it was then.
+</td>
+</tr>
+</table>
 
 ## How a query reaches a router
 
