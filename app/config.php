@@ -63,8 +63,8 @@ return [
     'http_ua'        => 'AS59715-looking-glass/1.0 (+https://lg.as59715.net/)',
 
     // Log delle domande: una riga JSON per domanda eseguita (IP del visitatore, router, comando,
-    // argomento, esito, durata). Ruotato ogni giorno e tenuto 365 giorni da /etc/logrotate.d/siti-web
-    // (schema /mnt/www/sites/*/log/access_*.log). '' = disattivato.
+    // argomento, esito, durata). Va ruotato ogni giorno e tenuto 365 giorni da logrotate
+    // (vedi deploy/README.md). '' = disattivato.
     'query_log'      => $base . '/log/access_queries.log',
 
     // Risultati salvati con indirizzo permanente (/?id=...): giorni di conservazione e indirizzo pubblico.
@@ -77,8 +77,8 @@ return [
     // Autore dichiarato nei metadati della pagina (<meta name="author">; '' = nessuno).
     'author' => 'Antonio Prado',
 
-    // Numerazione dei feed della blackhole (59715:<n>), uguale a FEED_NAMES
-    // in blackhole_api.py.
+    // Numerazione dei feed della blackhole (59715:<n>), uguale a quella
+    // del server blackhole.
     'feeds' => [
         50 => 'AGID', 60 => 'MANUAL', 61 => 'FEODO',
         62 => 'SPAMHAUS DROP', 63 => 'SPAMHAUS EDROP', 64 => 'SPAMHAUS DROPv6',
@@ -103,7 +103,7 @@ return [
         65332 => 'Team Cymru BOGONS',
     ],
     'manual_feed'         => 60,
-    // Feed spenti in BLACKHOLE.sh: restano in 'feeds' (come FEED_NAMES) ma non compaiono
+    // Feed spenti sul server blackhole: restano in 'feeds' ma non compaiono
     // nella legenda pubblica né come etichetta. Aggiornare quando si spegne o riaccende un feed.
     'feeds_disabled'      => [63, 67, 73, 75, 76, 77, 78, 89],
     // Server blackhole di cui conosciamo la numerazione dei feed: solo sulle

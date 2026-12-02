@@ -81,14 +81,15 @@ browser → reverse proxy → nginx → PHP-FPM pool (site user)
 |---|---|
 | `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job), `config.php` |
 | `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
-| `deploy/` | the files installed outside the site folder: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration, Junos login class |
+| `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration, Junos login class |
 | `tests/` | `run.php` (parsing, validation, limits, cache, runner, page) and `xss.php` (HTML injection) |
-| `fixtures/` | router answers used by the tests |
+| `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
 | `vendor/` | third-party data and licences |
 
 ## Requirements
 
-- PHP 8.5 with PDO SQLite and curl (CLI and FPM). The tests use `Dom\HTMLDocument`.
+- PHP 8.5 (CLI and FPM) with the ctype, curl, intl, mbstring and PDO SQLite extensions. The tests also
+  need dom, for `Dom\HTMLDocument`.
 - nginx, sudo, an OpenSSH client and systemd on the web server.
 - Routers running Junos: the commands and the JSON parsing are specific to it.
 - A Routinator instance for ROA validity and ASPA objects (`rpki_api` in `app/config.php`).
@@ -109,12 +110,15 @@ log/           query log
 vendor/        community dictionary and licences
 ```
 
-1. On each router, create the restricted user with `deploy/junos-lg.set` and the public key of `lgssh`.
-2. Create the two system users (the site user and `lgssh`) and the folders above.
+1. Create the two system users (the site user and `lgssh`) and the folders above.
+2. On each router, create the restricted user with `deploy/junos-lg.set` and the public key of `lgssh`.
 3. Edit `app/config.php`: routers, source addresses, limits, public URL, contact.
 4. Install `deploy/ssh_config` as `ssh/config`, `deploy/lg-runner` as `/usr/local/sbin/lg-runner`, the sudo
    rule, the PHP-FPM pool, the nginx virtual hosts and the `lg-refresh` service and timer.
 5. Run `app/refresh.php --force` once as the site user to load AS names, ASPA objects and communities.
+
+The full procedure, with owners and modes, the values written into each file and the checks to run, is in
+`deploy/README.md`.
 
 ## Tests
 
@@ -125,6 +129,8 @@ php tests/run.php
 php tests/xss.php
 ```
 
+They also run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
+
 ## What differs from production
 
 - Addresses of internal systems, router ids and the addresses of BGP sessions that the page does not show
@@ -134,8 +140,6 @@ php tests/xss.php
   neighbours, the link between the two routers) are real. The fixtures are otherwise real answers from
   the two routers.
 - The SSH client configuration in `deploy/ssh_config` carries example addresses and port.
-- `public_html/logo-sbtap.png` and `public_html/favicon.ico` are grey placeholders: the SBTAP logo is not
-  part of this repository.
 - The operations notes of the production installation are not included.
 
 ## Licence
@@ -145,5 +149,13 @@ Copyright © 2026 Antonio Prado.
 Licensed under the European Union Public Licence, version 1.2 (EUPL-1.2): see `LICENSE`.
 
 Third-party material keeps its own licence: see `THIRD-PARTY-NOTICES.md`.
+
+The SBTAP logo (`public_html/logo-sbtap.png` and `public_html/favicon.ico`) is not covered by the licence:
+it identifies AS59715 and must be replaced in any other installation.
+
+## Contributing and contact
+
+Reports and proposals are welcome: see `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`. For security problems
+see `SECURITY.md`.
 
 Contact: noc@as59715.net

@@ -1,0 +1,36 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.5'
+          extensions: ctype, curl, dom, intl, mbstring, pdo_sqlite
+          coverage: none
+
+      - name: Syntax
+        run: |
+          for f in app/*.php tests/*.php public_html/index.php; do
+            php -l "$f" || exit 1
+          done
+
+      - name: Parsing, validation, limits, cache, runner and page
+        run: php tests/run.php
+
+      - name: HTML injection
+        run: php tests/xss.php
