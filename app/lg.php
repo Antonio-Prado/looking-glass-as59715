@@ -830,7 +830,8 @@ function lg_render_text(array $r): string
     if (isset($r['target']['host'])) {
         $html .= '<p class="small muted">' . h($r['target']['host']) . ' resolved to ' . h($r['target']['ip']) . '.</p>';
     }
-    $html .= '<pre>' . $body . '</pre>';
+    // tabindex: sugli schermi stretti il blocco scorre in orizzontale e deve potersi scorrere da tastiera (WCAG 2.1.1)
+    $html .= '<pre tabindex="0" role="region" aria-label="Router output">' . $body . '</pre>';
     if (!empty($r['res']['timedout'])) {
         $html .= '<p class="small muted">Stopped on timeout: partial output.</p>';
     }

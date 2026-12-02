@@ -522,6 +522,8 @@ check(!str_contains($pg, '__TTID__'), 'nessun segnaposto rimasto');
 check(str_contains($pg, 'ASPA<span class="sr"> published</span>') && str_contains($pg, 'ASPA<span class="sr"> none</span>'), 'etichette ASPA leggibili dai lettori di schermo');
 check(str_contains($pg, '<title>8.8.8.8 · bgp detail route · Looking glass AS59715</title>'), 'titolo della scheda con la domanda');
 check(str_contains($pg, '<h2 id="result-h" class="sr">Result</h2>') && preg_match('/<h1.*<h2.*<h3/s', $pg) === 1, 'titoli h1 → h2 → h3');
+$r = lg_handle(['r' => 'sbt', 't' => 'ping', 'q' => '8.8.8.8'], $run('p4-google.txt'));
+check(str_contains(lg_page(['r' => 'sbt', 't' => 'ping', 'q' => '8.8.8.8', 'v' => '4'], $r), '<pre tabindex="0" role="region" aria-label="Router output">PING '), 'testo del router raggiungibile da tastiera');
 $r = lg_handle(['r' => 'sbt', 't' => 'ping', 'q' => '10.0.0.1'], fn() => null);
 $pg = lg_page(['r' => 'sbt', 't' => 'ping', 'q' => '10.0.0.1', 'v' => '4'], $r);
 check(str_contains($pg, 'aria-invalid="true" aria-describedby="lg-err"') && str_contains($pg, 'id="lg-err" role="alert"'), 'errore legato al campo');

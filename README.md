@@ -41,8 +41,9 @@ Around the answers:
   limits, which it reads from the configuration.
 
 The page works without JavaScript; the only script shows the waiting notice and the copy button. A visit
-makes no request to third parties. The page was checked with axe-core against WCAG 2.2 AA in the light and
-dark themes.
+makes no request to third parties. Accessibility is checked with axe-core at every commit, in the light and
+dark themes and at 420 pixels of width (see Tests); the few contrasts that axe-core cannot compute, such as
+the numbers on the path map, were checked by hand against WCAG 2.2 AA.
 
 ## Screenshots
 
@@ -110,9 +111,10 @@ browser → reverse proxy → nginx → PHP-FPM pool (site user)
 | `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job), `config.php` |
 | `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
 | `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration, Junos login class |
-| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page) and `xss.php` (HTML injection) |
+| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection) and `a11y.py` (accessibility) |
 | `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
 | `vendor/` | third-party data and licences |
+| `docs/` | the screenshots shown on this page |
 
 ## Requirements
 
@@ -157,7 +159,17 @@ php tests/run.php
 php tests/xss.php
 ```
 
-They also run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
+A third check is about accessibility. It opens the pages that `tests/run.php` builds from the fixtures in
+headless Chrome, in the light theme, in the dark theme and at 420 pixels of width, and runs axe-core on
+each one: any violation fails. What axe-core reports as "needs review" is listed and does not fail. It
+needs Python 3, Chrome and `axe.min.js` from axe-core 4.14 (MPL-2.0, not included in this repository):
+
+```
+php tests/run.php fixtures /tmp/lg-pages
+python3 tests/a11y.py /tmp/lg-pages /path/to/axe.min.js
+```
+
+All three run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
 
 ## What differs from production
 

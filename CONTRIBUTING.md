@@ -21,6 +21,8 @@ first by what they mean for that installation; a change that only makes sense el
    php tests/xss.php
    ```
 
+   A change to the page or to the style sheet must also pass the accessibility check (`tests/a11y.py`,
+   described in the README); it runs on GitHub for every pull request.
 4. Add or update a test for what you changed. Anything that reaches the page from a router, DNS or another
    outside source needs a case in `tests/xss.php`.
 5. Open a pull request against `main`.
