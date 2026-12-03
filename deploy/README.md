@@ -66,13 +66,19 @@ routers usually limit the number and the rate of SSH connections for everybody.
    - `client_limits`, `router_limits`, `heavy_limits`, `cache_ttl` and the timeouts;
    - `rpki_api`: the Routinator instance;
    - `public_url`, `contact`, `author`;
-   - `project_url`: the repository linked at the bottom of the page (`''` removes the line). If you run a
-     modified copy, point it to your own repository. The release and the commit in use are not in the
-     code: they are read from `SITE/build.json` (`build_file`), see “Updating”;
+   - `project_url`: the repository linked at the bottom of the page (`''` removes the three items Release,
+     Source and Contribute). If you run a modified copy, point it to your own repository, and change the
+     address in the tests too (`$proj` in `tests/run.php`, `XSS_URL_OK` in `tests/xss.php`). The release and
+     the commit in use are not in the code: they are read from `SITE/build.json` (`build_file`), see
+     “Updating”;
+   - `cite_doi`: the DOI of the project, for the item “Cite” of the same line (`''` = no item);
    - `feeds`, `feeds_disabled`, `feed_sources`, `blackhole_community`, `summary_ibgp_peers`,
      `summary_show_asn` and `summary_labels` describe AS59715 and its blackhole service: empty or replace
      them.
-3. Replace `public_html/logo-sbtap.png` and `public_html/favicon.ico` with your own: they are the SBTAP
+3. Rewrite the sections “Accessibility” and “Privacy” of the guide (`lg_render_about()` in
+   `app/commands.php`), which the items of the same name at the bottom of the page lead to: they describe the
+   AS59715 installation, what it logs and for how long, what has been checked and how.
+4. Replace `public_html/logo-sbtap.png` and `public_html/favicon.ico` with your own: they are the SBTAP
    logo, which the licence does not cover. `deploy/mkico.py` builds a `favicon.ico` from PNG files of 16,
    32 and 48 pixels.
 
@@ -121,6 +127,10 @@ a burst of 20, and leaves static files free. It includes server-wide files that 
 (`log_dest.conf`, `ssl_params`, `ssl_hsts_params`, `proxy_params`, `generic_params`) and uses an upstream,
 `lg.as59715.net_web_cluster`, that must be defined to point to the web server.
 
+The page must never be kept in a proxy cache: its last line shows the address of the visitor, and a cached
+copy would show it to somebody else. The file says `proxy_no_cache 1`; keep it, and keep the
+`cache-control: no-store` of the page.
+
 Run `nginx -t` before every reload.
 
 ## 7. Refresh timer
@@ -166,7 +176,7 @@ writable by the site user. If the retention changes, change the sentence in the 
 
 - **Code:** copy `app/*.php` as root. When `public_html/lg.css` or `public_html/lg.js` change, raise the
   `?v=` number in `app/lg.php`, because browsers and proxies keep the old file.
-- **Release and commit shown in the page:** the last line of the page reads “Release · Source · Contribute”.
+- **Release and commit shown in the page:** the last line of the page starts with “Release · Source · Contribute”.
   Release and commit come from `SITE/build.json`, written by hand after each update, readable by the site
   user:
 
@@ -176,7 +186,7 @@ writable by the site user. If the retention changes, change the sentence in the 
 
   `release` is the version without the `v`, `date` the date of the commit; the page shows it in the
   Europe/Rome time zone. Every value is optional and is checked: one that is missing or not valid hides
-  its item, and without the file the line is only “Contribute”. Update the file with the code, or the
+  its item, and without the file “Contribute” is the only one of the three. Update the file with the code, or the
   page will name an old commit.
 - **Saved results:** `SITE/var/snapshots.sqlite` uses write-ahead logging. Open it only as the site user:
   side files created by another user would block the application.

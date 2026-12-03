@@ -17,7 +17,9 @@ const XSS_TAGS = ['html', 'head', 'meta', 'title', 'link', 'script', 'body', 'ma
     'ul', 'ol', 'li', 'details', 'summary', 'footer', 'figure', 'svg', 'image', 'path', 'circle', 'text'];
 /** Indirizzi ammessi in href, src e action: percorsi del sito, il sito di AS59715, la casella del NOC. */
 // gli indirizzi del progetto su GitHub (riga a piè di pagina) sono ammessi solo in tre forme: progetto, release, commit
+// lo stesso per l'indirizzo del visitatore (RIPEstat) e per il DOI con cui citare il progetto
 const XSS_URL_OK = '~^(?:/(?![/\\\\])\S*|https://as59715\.net/|https://lg\.as59715\.net/\S*|mailto:noc@as59715\.net'
+    . '|https://stat\.ripe\.net/resource/(?:[0-9a-f.]|%3A){2,60}|https://doi\.org/10\.[0-9]{4,9}/[A-Za-z0-9._-]{1,100}'
     . '|https://github\.com/Antonio-Prado/ultimate-looking-glass(?:/releases/tag/v[0-9]+\.[0-9]+\.[0-9]+|/commit/[0-9a-f]{40})?)$~D';
 
 /** Difetti trovati leggendo l'HTML come lo legge un browser. Lista vuota = nessuna iniezione. */
@@ -374,11 +376,22 @@ foreach ($ALL as $pname => $p) {
         file_put_contents($tmp . '/build.json', $jenc($build));
         $line = lg_render_build();
         probe('riga del progetto', $pname, $p, $line, true);
-        check(substr_count($line, '<a ') === 1 && !str_contains($line, 'Release') && !str_contains($line, 'Source'), "riga del progetto: valori ostili scartati ($pname)");
+        check(substr_count($line, '<a href="https://github.com/') === 1 && !str_contains($line, 'Release') && !str_contains($line, 'Source'), "riga del progetto: valori ostili scartati ($pname)");
     }
     file_put_contents($tmp . '/build.json', $p);
     probe('riga del progetto', $pname, $p, lg_page($req, null), false);
     @unlink($tmp . '/build.json');
+    // le altre voci della riga: DOI di config.php e indirizzo del visitatore (REMOTE_ADDR), da soli e in coda a valori validi
+    foreach ([[$p, $p], ['10.5281/zenodo.1' . $p, '192.0.2.7' . $p], ['10.5281/' . $p, '2001:db8::1' . $p], [$p . '10.5281/zenodo.1', $p . '192.0.2.7']] as [$doi, $addr]) {
+        $line = implode(' ', lg_build_extra($doi, $addr));
+        probe('riga a piè di pagina', $pname, $p, $line, true);
+        check(substr_count($line, '<a ') === 2 && !str_contains($line, 'Cite') && !str_contains($line, 'Your IP'), "riga a piè di pagina: DOI e indirizzo ostili scartati ($pname)");
+    }
+    $_SERVER['REMOTE_ADDR'] = $p;
+    probe('riga a piè di pagina', $pname, $p, lg_page($req, null, ['about' => 'privacy']), false);
+    $_SERVER['REMOTE_ADDR'] = '2001:db8:aaaa:bbbb:cccc:dddd:eeee:ffff';
+    probe('riga a piè di pagina', $pname, $p, lg_page($req, null, ['about' => 'accessibility']), false);
+    unset($_SERVER['REMOTE_ADDR']);
 
     // nome e paese dell'AS (RIPE), descrizione della community (NLNOG), fonti a piè di pagina
     probe('nome AS, community, fonti', $pname, $p, lg_render_asn($evilAs) . lg_render_aspath("$evilAs $p I")

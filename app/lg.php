@@ -799,29 +799,73 @@ function lg_build_info(): array
     return ['release' => $release, 'commit' => $commit, 'when' => $when];
 }
 
+/** Sezioni della guida aperte dalle voci «Privacy» e «Accessibility» della riga a piè di pagina. */
+const LG_ABOUT = ['privacy', 'accessibility'];
+
+/** /?about=<sezione>: pagina con la guida aperta su quella sezione. Non esegue domande e non conta nei limiti. */
+function lg_about(array $get): ?string
+{
+    $a = $get['about'] ?? null;
+    return is_string($a) && in_array($a, LG_ABOUT, true) ? $a : null;
+}
+
+/** Collegamento della riga: si apre in una nuova scheda, e chi usa un lettore di schermo lo sa (WCAG G201). */
+function lg_build_link(string $href, string $inner, string $title = ''): string
+{
+    return '<a href="' . h($href) . '" target="_blank" rel="noopener"' . ($title !== '' ? ' title="' . h($title) . '"' : '') . '>'
+        . $inner . '<span class="sr"> (opens in a new tab)</span></a>';
+}
+
 /**
- * Riga del progetto a piè di pagina: release, commit in uso, collegamento per contribuire.
- * Release e commit compaiono solo se 'build_file' li dichiara; senza 'project_url' la riga non c'è.
+ * Voci della riga che non riguardano release e commit: sezioni della guida, DOI per citare il progetto,
+ * indirizzo del visitatore. $doi viene da config.php ('cite_doi'), $addr è REMOTE_ADDR: sono convalidati qui,
+ * e una voce senza un valore valido non compare.
+ */
+function lg_build_extra(string $doi, string $addr): array
+{
+    $items = [];
+    foreach (LG_ABOUT as $sec) {
+        $items[] = '<span class="item">' . lg_build_link('/?about=' . $sec . '#' . $sec, ucfirst($sec)) . '</span>';
+    }
+    if (preg_match('#^10\.[0-9]{4,9}/[A-Za-z0-9._-]{1,100}$#D', $doi)) {
+        $items[] = '<span class="item">Cite: ' . lg_build_link('https://doi.org/' . $doi, 'doi:' . h($doi)) . '</span>';
+    }
+    // L'indirizzo è quello che vede il server (lo stesso scritto nel registro delle domande), in forma canonica.
+    // Porta a RIPEstat, che vale per ogni registro: nulla gli viene inviato finché il visitatore non segue il collegamento.
+    $bin = filter_var($addr, FILTER_VALIDATE_IP) !== false ? @inet_pton($addr) : false;
+    $ip = is_string($bin) ? inet_ntop($bin) : false;
+    if (is_string($ip)) {
+        $items[] = '<span class="item ipitem">Your IP: ' . lg_build_link('https://stat.ripe.net/resource/' . rawurlencode($ip),
+            '<span class="ip">' . h($ip) . '</span>', 'Look up this address in RIPEstat') . '</span>';
+    }
+    return $items;
+}
+
+/**
+ * Riga a piè di pagina, come negli altri siti della famiglia: release, commit in uso, collegamento per
+ * contribuire, privacy, accessibilità, come citare, indirizzo del visitatore.
+ * Release e commit compaiono solo se 'build_file' li dichiara; senza 'project_url' mancano le tre voci del progetto.
  */
 function lg_render_build(): string
 {
-    $project = rtrim((string)(lg_cfg()['project_url'] ?? ''), '/');
-    if (!preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $project)) {
-        return '';
-    }
-    $b = lg_build_info();
-    // ogni collegamento si apre in una nuova scheda, e chi usa un lettore di schermo lo sa (WCAG G201)
-    $link = fn(string $href, string $inner): string => '<span class="item"><a href="' . h($href) . '" target="_blank" rel="noopener">'
-        . $inner . '<span class="sr"> (opens in a new tab)</span></a></span>';
+    $c = lg_cfg();
+    $project = rtrim((string)($c['project_url'] ?? ''), '/');
     $items = [];
-    if ($b['release'] !== null) {
-        $items[] = $link($project . '/releases/tag/v' . $b['release'], 'Release <strong class="relver">v' . h($b['release']) . '</strong>');
+    if (preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $project)) {
+        $b = lg_build_info();
+        if ($b['release'] !== null) {
+            $items[] = '<span class="item">' . lg_build_link($project . '/releases/tag/v' . $b['release'],
+                'Release <strong class="relver">v' . h($b['release']) . '</strong>') . '</span>';
+        }
+        if ($b['commit'] !== null) {
+            $items[] = '<span class="item">' . lg_build_link($project . '/commit/' . $b['commit'],
+                'Source ' . h(substr($b['commit'], 0, 7)) . ($b['when'] !== null ? '@' . h($b['when']) : '')) . '</span>';
+        }
+        $items[] = '<span class="item">' . lg_build_link($project, 'Contribute') . '</span>';
     }
-    if ($b['commit'] !== null) {
-        $items[] = $link($project . '/commit/' . $b['commit'], 'Source ' . h(substr($b['commit'], 0, 7)) . ($b['when'] !== null ? '@' . h($b['when']) : ''));
-    }
-    $items[] = $link($project, 'Contribute');
-    // lo spazio tra le voci permette di andare a capo sugli schermi stretti; i separatori li disegna il CSS
+    $doi = $c['cite_doi'] ?? '';
+    $items = array_merge($items, lg_build_extra(is_string($doi) ? $doi : '', (string)($_SERVER['REMOTE_ADDR'] ?? '')));
+    // uno spazio tra le voci dà al browser un punto in cui andare a capo sugli schermi stretti
     return '<p class="build small muted">' . implode(' ', $items) . '</p>';
 }
 
@@ -893,7 +937,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
             . ' data-hint="' . h($hint) . '" data-ph="' . h($ph) . '"'
             . (in_array($v, LG_HOST_TYPES, true) ? ' data-host="1"' : '') . '>' . h($label) . '</option>';
     }
-    $robots = $shown ? '<meta name="robots" content="noindex">' : '';
+    $robots = $shown || isset($opt['about']) ? '<meta name="robots" content="noindex">' : '';
     // titolo della scheda con la domanda (WCAG 2.4.2) e campo segnato se l'errore riguarda l'argomento (3.3.1)
     $title = 'Looking glass AS59715';
     if ($shown && empty($opt['missing'])) {
@@ -911,7 +955,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
     return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . '</title>' . $robots . lg_head_meta($title, $req, $opt['saved'] ?? null)
-        . '<link rel="stylesheet" href="/lg.css?v=14"><script src="/lg.js?v=3" defer></script></head><body><main>'
+        . '<link rel="stylesheet" href="/lg.css?v=15"><script src="/lg.js?v=3" defer></script></head><body><main>'
         . '<header><a class="logo" href="https://as59715.net/" title="SBTAP – AS59715">'
         . '<img src="/logo-sbtap.png" alt="SBTAP – AS59715" width="52" height="52"></a>'
         . '<div><h1><a class="home" href="/" title="New query">Looking glass <span class="brand">AS59715</span></a></h1>'
@@ -935,7 +979,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
             . '(results are kept for ' . (int)$c['snapshot_days'] . ' days).</p></section>' : '')
         . ($opt['html'] ?? ($result !== null ? lg_render_result($result) : ''))
         . (isset($opt['snap']) ? lg_render_share($opt['snap']) : '')
-        . lg_render_guide(false)   // sempre chiusa (decisione del proprietario, 2026-12-01)
+        . lg_render_guide(isset($opt['about']))   // chiusa (decisione del proprietario, 2026-12-01); aperta solo da /?about=…
         . '<footer>' . ($contact !== '' ? '<p class="small muted">' . ltrim($contact) . '</p>' : '')
         // avviso sul log delle domande (decisione del proprietario, 2026-12-01; conservazione da logrotate)
         . (($c['query_log'] ?? '') !== '' ? '<p class="small muted">Queries and the requesting IP address are logged '
@@ -1019,6 +1063,10 @@ function lg_main(): void
         }
         echo lg_page($req, null, $opt);
         return;
+    }
+    // voci «Privacy» e «Accessibility» della riga a piè di pagina: la stessa pagina, con la guida aperta
+    if (($about = lg_about($_GET)) !== null) {
+        $opt['about'] = $about;
     }
     if ($method === 'GET' && lg_wants_run($_GET, $req)) {
         lg_gc();

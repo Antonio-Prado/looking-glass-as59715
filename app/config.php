@@ -77,6 +77,10 @@ return [
     // Senza il file, o con valori non validi, la riga mostra solo il collegamento al progetto.
     'project_url' => 'https://github.com/Antonio-Prado/ultimate-looking-glass',
     'build_file'  => $base . '/build.json',
+    // Altre voci della stessa riga. «Privacy» e «Accessibility» portano alle sezioni della guida con quel nome
+    // (lg_render_guide in commands.php): descrivono QUESTA installazione, chi ne fa un'altra le riscrive.
+    // «Your IP» mostra l'indirizzo da cui arriva la richiesta. «Cite» compare solo con un DOI del progetto qui sotto.
+    'cite_doi'    => '',
 
     // Indirizzo per le segnalazioni mostrato a piè di pagina ('' = nessuno).
     'contact' => 'noc@as59715.net',

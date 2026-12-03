@@ -13,6 +13,10 @@ date_default_timezone_set('Europe/Rome');
 // accessibilità) hanno la riga del progetto completa. La data è in UTC: la pagina la mostra in ora italiana.
 $BUILD = ['release' => '1.1.0', 'commit' => '3a853b5105f2aeb0f084c964408d86d7a034c1df', 'date' => '2026-12-03T08:57:00Z'];
 file_put_contents($tmp . '/build.json', json_encode($BUILD));
+// Indirizzo del visitatore nelle pagine prodotte qui: un IPv6 di documentazione scritto per esteso, il caso più
+// lungo che la riga a piè di pagina deve reggere su uno schermo stretto.
+const TEST_ADDR = '2001:db8:aaaa:bbbb:cccc:dddd:eeee:ffff';
+$_SERVER['REMOTE_ADDR'] = TEST_ADDR;
 
 $fix = $argv[1] ?? __DIR__ . '/../fixtures';
 $outDir = $argv[2] ?? $tmp . '/html';
@@ -558,13 +562,17 @@ check(str_contains(lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'
 
 // --- riga del progetto a piè di pagina (release, commit in uso, contributi)
 $proj = 'https://github.com/Antonio-Prado/ultimate-looking-glass';
+$_SERVER['REMOTE_ADDR'] = TEST_ADDR;
 $pg = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
 $line = lg_render_build();
-check(str_contains($pg, $line) && strpos($pg, $line) > strpos($pg, '<footer>') && str_contains($pg, '/lg.css?v=14'), 'riga del progetto nel piè di pagina, foglio di stile nuovo');
+$gh = fn(string $l): int => substr_count($l, '<a href="https://github.com/');   // voci del progetto
+check(str_contains($pg, $line) && strpos($pg, $line) > strpos($pg, '<footer>') && str_contains($pg, '/lg.css?v=15'), 'riga del progetto nel piè di pagina, foglio di stile nuovo');
 check(str_contains($line, '<a href="' . $proj . '/releases/tag/v1.1.0" target="_blank" rel="noopener">Release <strong class="relver">v1.1.0</strong>'), 'riga del progetto: release con il suo collegamento');
 check(str_contains($line, '<a href="' . $proj . '/commit/3a853b5105f2aeb0f084c964408d86d7a034c1df" target="_blank" rel="noopener">Source 3a853b5@20261203095700<'), 'riga del progetto: commit con data in ora italiana');
 check(str_contains($line, '<a href="' . $proj . '" target="_blank" rel="noopener">Contribute<'), 'riga del progetto: collegamento per contribuire');
-check(substr_count($line, '<span class="item">') === 3 && substr_count($line, '<span class="sr"> (opens in a new tab)</span></a>') === 3, 'riga del progetto: tre voci, ognuna avvisa della nuova scheda');
+check($gh($line) === 3 && substr_count($line, '<span class="item') === 6 && substr_count($line, '<span class="sr"> (opens in a new tab)</span></a>') === 6
+    && substr_count($line, ' target="_blank" rel="noopener"') === 6, 'riga a piè di pagina: sei voci, ognuna avvisa della nuova scheda');
+check(preg_match('~Release .*Source .*Contribute.*Privacy.*Accessibility.*Your IP: ~', $line) === 1, 'riga a piè di pagina: ordine delle voci');
 $only = function (array|string|null $build) use ($tmp): string {
     if ($build === null) {
         @unlink($tmp . '/build.json');
@@ -580,16 +588,59 @@ foreach ([
     'commit con altro' => ['commit' => $BUILD['commit'] . '"'], 'solo la data' => ['date' => $BUILD['date']], 'file enorme' => str_repeat(' ', 5000) . json_encode($BUILD),
 ] as $what => $build) {
     $l = $only($build);
-    check(substr_count($l, '<span class="item">') === 1 && str_contains($l, '>Contribute<') && !str_contains($l, 'Release') && !str_contains($l, 'Source'), "riga del progetto, $what: resta solo il collegamento al progetto");
+    check($gh($l) === 1 && str_contains($l, '>Contribute<') && !str_contains($l, 'Release') && !str_contains($l, 'Source'), "riga del progetto, $what: resta solo il collegamento al progetto");
 }
 $l = $only(['release' => '10.20.30']);
-check(str_contains($l, '/releases/tag/v10.20.30"') && !str_contains($l, 'Source') && substr_count($l, '<span class="item">') === 2, 'riga del progetto: solo la release');
+check(str_contains($l, '/releases/tag/v10.20.30"') && !str_contains($l, 'Source') && $gh($l) === 2, 'riga del progetto: solo la release');
 foreach (['senza data' => [], 'data non valida' => ['date' => 'ieri'], 'data impossibile' => ['date' => '2026-13-45T99:99:99Z'], 'data non testo' => ['date' => 20261203]] as $what => $more) {
     $l = $only(['commit' => $BUILD['commit']] + $more);
-    check(str_contains($l, '>Source 3a853b5<') && !str_contains($l, '@') && !str_contains($l, 'Release'), "riga del progetto, $what: commit senza data");
+    check(str_contains($l, '>Source 3a853b5<') && !str_contains($l, '3a853b5@') && !str_contains($l, 'Release'), "riga del progetto, $what: commit senza data");
 }
 check(str_contains($only(['commit' => $BUILD['commit'], 'date' => '2026-07-01T12:00:00+00:00']), 'Source 3a853b5@20260701140000<'), 'riga del progetto: ora legale');
 $only($BUILD);
+
+// --- le altre voci della riga: Privacy, Accessibility, Cite, Your IP
+$x = implode(' ', lg_build_extra('', ''));
+check($x === '<span class="item"><a href="/?about=privacy#privacy" target="_blank" rel="noopener">Privacy<span class="sr"> (opens in a new tab)</span></a></span>'
+    . ' <span class="item"><a href="/?about=accessibility#accessibility" target="_blank" rel="noopener">Accessibility<span class="sr"> (opens in a new tab)</span></a></span>',
+    'riga a piè di pagina: senza DOI e senza indirizzo restano Privacy e Accessibility');
+foreach (['IPv6 per esteso' => [TEST_ADDR, TEST_ADDR, '2001%3Adb8%3Aaaaa%3Abbbb%3Acccc%3Adddd%3Aeeee%3Affff'], 'IPv4' => ['192.0.2.7', '192.0.2.7', '192.0.2.7'],
+          'IPv6 non canonico' => ['2001:0DB8:0000:0000:0000:0000:0000:0001', '2001:db8::1', '2001%3Adb8%3A%3A1']] as $what => [$addr, $shown, $enc]) {
+    $x = implode(' ', lg_build_extra('', $addr));
+    check(str_contains($x, '<span class="item ipitem">Your IP: <a href="https://stat.ripe.net/resource/' . $enc . '" target="_blank" rel="noopener" title="Look up this address in RIPEstat">'
+        . '<span class="ip">' . $shown . '</span><span class="sr"> (opens in a new tab)</span></a></span>'), "riga a piè di pagina, indirizzo del visitatore: $what");
+}
+foreach (['vuoto' => '', 'sconosciuto' => 'unknown', 'nome' => 'example.net', 'con altro' => '192.0.2.7 ', 'con a capo' => "192.0.2.7\n", 'con porta' => '192.0.2.7:80',
+          'con zona' => 'fe80::1%eth0', 'con prefisso' => '2001:db8::/32', 'elenco' => '192.0.2.7, 192.0.2.8', 'markup' => '<b>192.0.2.7</b>'] as $what => $addr) {
+    $x = implode(' ', lg_build_extra('', $addr));
+    check(!str_contains($x, 'Your IP') && !str_contains($x, 'ripe.net') && substr_count($x, '<a ') === 2, "riga a piè di pagina, indirizzo non valido ($what): nessuna voce");
+}
+$x = implode(' ', lg_build_extra('10.5281/zenodo.1234567', ''));
+check(str_contains($x, '<span class="item">Cite: <a href="https://doi.org/10.5281/zenodo.1234567" target="_blank" rel="noopener">doi:10.5281/zenodo.1234567<span class="sr"> (opens in a new tab)</span></a></span>')
+    && preg_match('~Accessibility.*Cite: ~', $x) === 1, 'riga a piè di pagina: Cite con il DOI, dopo Accessibility');
+foreach (['senza prefisso' => 'zenodo.1234567', 'indirizzo intero' => 'https://doi.org/10.5281/zenodo.1234567', 'con spazio' => '10.5281/zenodo 1', 'con a capo' => "10.5281/zenodo.1\n",
+          'con markup' => '10.5281/<b>', 'con altro percorso' => '10.5281/a/../b', 'con domanda' => '10.5281/a?b=c'] as $what => $doi) {
+    $x = implode(' ', lg_build_extra($doi, ''));
+    check(!str_contains($x, 'Cite') && !str_contains($x, 'doi') && substr_count($x, '<a ') === 2, "riga a piè di pagina, DOI non valido ($what): nessuna voce");
+}
+check((lg_cfg()['cite_doi'] ?? null) === '' && !str_contains($line, 'Cite'), 'riga a piè di pagina: senza DOI in config.php la voce Cite non c\'è');
+// /?about=<sezione>: la stessa pagina con la guida aperta, da non indicizzare; ogni altro valore è ignorato
+check(lg_about(['about' => 'privacy']) === 'privacy' && lg_about(['about' => 'accessibility']) === 'accessibility', 'about: le due sezioni');
+foreach ([[], ['about' => ''], ['about' => 'Privacy'], ['about' => 'guide'], ['about' => ['privacy']], ['about' => "privacy\n"], ['about' => 'privacy#x']] as $get) {
+    check(lg_about($get) === null, 'about: valore ignorato ' . json_encode($get));
+}
+$home = lg_page(['r' => 'sbt', 't' => 'route', 'q' => ''], null);
+$open = lg_page(['r' => 'sbt', 't' => 'route', 'q' => ''], null, ['about' => 'privacy']);
+check(str_contains($home, '<details class="guide"><summary>') && !str_contains($home, 'content="noindex"'), 'pagina iniziale: guida chiusa, indicizzabile');
+check(str_contains($open, '<details class="guide" open><summary>') && str_contains($open, '<meta name="robots" content="noindex">')
+    && !str_contains($open, '<section class="result"'), 'about: guida aperta, pagina da non indicizzare, nessun risultato');
+check(str_replace(['<details class="guide" open>', '<meta name="robots" content="noindex">'], ['<details class="guide">', ''], $open) === $home, 'about: per il resto è la pagina iniziale');
+foreach (LG_ABOUT as $sec) {
+    check(substr_count($home, ' id="' . $sec . '"') === 1 && str_contains($home, '<h3 id="' . $sec . '">' . ucfirst($sec) . '</h3>')
+        && str_contains($home, 'href="/?about=' . $sec . '#' . $sec . '"'), "guida: sezione $sec, a cui porta la voce a piè di pagina");
+}
+check(str_contains($home, 'The log is kept for 12 months.') && str_contains($home, 'for ' . (int)lg_cfg()['snapshot_days'] . ' days, not the address of who asked'), 'guida, privacy: conservazione del registro e dei risultati');
+unset($_SERVER['REMOTE_ADDR']);
 
 // --- risultati salvati (indirizzo permanente)
 $req = ['r' => 'sbt', 't' => 'detail', 'q' => '8.8.8.8', 'v' => '4'];

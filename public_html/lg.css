@@ -204,3 +204,6 @@ input[aria-invalid="true"] { border-color: var(--bh-fg); box-shadow: 0 0 0 1px v
 .build a { color: inherit; }
 .build .relver { font-weight: 700; padding: 0 .4em; border-radius: 4px; color: var(--fg); background: var(--code);
   box-shadow: 0 0 0 1px var(--line); }
+/* Altre voci della stessa riga: l'indirizzo del visitatore può andare a capo (un IPv6 è lungo), le altre no */
+.build .ipitem { white-space: normal; }
+.build .ip { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .92em; overflow-wrap: anywhere; }
