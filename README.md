@@ -13,6 +13,7 @@
 <p align="center">
   <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/releases/latest"><img src="https://img.shields.io/github/v/release/Antonio-Prado/ultimate-looking-glass?label=release&color=1f5fbf" alt="Latest release"></a>
   <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/actions/workflows/tests.yml"><img src="https://github.com/Antonio-Prado/ultimate-looking-glass/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/pkgs/container/ultimate-looking-glass"><img src="https://img.shields.io/badge/container-ghcr.io-1f5fbf" alt="Container image on the GitHub Container Registry"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-EUPL--1.2-1f5fbf" alt="Licence: EUPL-1.2"></a>
   <img src="https://img.shields.io/badge/PHP-8.5-777bb4" alt="PHP 8.5">
   <img src="https://img.shields.io/badge/accessibility-axe--core%20at%20every%20commit-1d7a43" alt="Accessibility: checked with axe-core at every commit">
@@ -22,7 +23,7 @@
   <a href="https://lg.as59715.net/"><b>Try it live</b></a> &nbsp;·&nbsp;
   <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
   <a href="#installing-it-for-your-own-network">Install it for your network</a> &nbsp;·&nbsp;
-  <a href="deploy/docker/README.md">Run it in a container</a> &nbsp;·&nbsp;
+  <a href="#run-it-in-a-container">Run it in a container</a> &nbsp;·&nbsp;
   <a href="docs/drivers.md">Write a driver</a> &nbsp;·&nbsp;
   <a href="#contributing-and-contact">Say hello</a>
 </p>
@@ -119,12 +120,34 @@ makes no request to third parties. Accessibility is checked with axe-core at eve
 dark themes and at 420 pixels of width (see Tests); the few contrasts that axe-core cannot compute, such as
 the numbers on the path map, were checked by hand against WCAG 2.2 AA.
 
+## Run it in a container
+
+The quickest way to see it running. Each release is published as a container image, for amd64 and arm64,
+among the [packages of this repository](https://github.com/Antonio-Prado/ultimate-looking-glass/pkgs/container/ultimate-looking-glass):
+
+```
+ghcr.io/antonio-prado/ultimate-looking-glass
+```
+
+With Docker and Compose, two commands start it:
+
+```
+curl -fsSLO https://raw.githubusercontent.com/Antonio-Prado/ultimate-looking-glass/main/deploy/docker/compose.yaml
+docker compose up -d
+```
+
+Open http://127.0.0.1:8080/ and you see the looking glass of an invented network, AS64500. Then make it
+yours: your configuration, the restricted user on your routers, your reverse proxy in front.
+**[`deploy/docker/README.md`](deploy/docker/README.md) is the guide.**
+
+The tags are the version (such as `1.6.0`), the minor version (`1.6`) and `latest`. To get the image alone:
+`docker pull ghcr.io/antonio-prado/ultimate-looking-glass:latest`. It is built from the `Dockerfile` of this
+repository, and published only after `tests/container/run.sh` has passed on it.
+
 ## Installing it for your own network
 
-You are welcome to run it for your own network, and you edit nothing in the code. There are two ways: on a
-server of yours, described here, or **in a container**, with nginx, PHP and the runner already in place:
-[`deploy/docker/README.md`](deploy/docker/README.md). The image is published with each release at
-`ghcr.io/antonio-prado/ultimate-looking-glass`. The configuration is the same in both.
+You are welcome to run it for your own network, and you edit nothing in the code. There are two ways: in
+a container, as above, or on a server of yours, described here. The configuration is the same in both.
 
 For a server, **[`deploy/README.md`](deploy/README.md) is the guide**: one list of steps, from your copy of this repository to a working page, each with the command
 that checks it. In short:
