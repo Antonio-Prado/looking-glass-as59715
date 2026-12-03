@@ -91,6 +91,27 @@ foreach ($bad as [$in, $pfx]) {
     check(is_string(lg_parse_target($in, $pfx)), 'rifiutato: ' . json_encode($in));
 }
 
+// Gli esempi suggeriti nel campo sono indirizzi e numeri di documentazione: il rifiuto lo dice, con la
+// forma canonica (mai il testo ricevuto). Tutto il resto tiene il messaggio generico.
+$docMsg = fn(string $v, string $what) => "$v is reserved for documentation: it only shows the format. Enter a routable $what.";
+foreach ([['192.0.2.1', false, '192.0.2.1', 'address'], [' 198.51.100.1 ', false, '198.51.100.1', 'address'], ['2001:DB8::0001', true, '2001:db8::1', 'address'],
+          ['203.0.113.9/32', true, '203.0.113.9', 'address'], ['192.0.2.77/24', true, '192.0.2.0/24', 'prefix'], ['198.51.100.128/25', true, '198.51.100.128/25', 'prefix'],
+          ['2001:db8::/32', true, '2001:db8::/32', 'prefix'], ['2001:db8:1::/48', true, '2001:db8:1::/48', 'prefix']] as [$in, $pfx, $canon, $what]) {
+    check(lg_parse_target($in, $pfx) === $docMsg($canon, $what), 'documentazione: ' . json_encode($in));
+}
+foreach (['10.0.0.1', '192.0.2.0/23', '192.0.0.0/22', '2001:db8::/31', '224.0.0.1', '127.0.0.1', '100.64.1.1', 'fe80::1', '192.0.3.1'] as $in) {
+    check(lg_parse_target($in, true) === ($in === '192.0.3.1' ? ['ip' => '192.0.3.1', 'len' => null, 'af' => 4] : 'Only public addresses are allowed.'), 'non di documentazione: ' . $in);
+}
+foreach (['AS64496' => 64496, '64511' => 64511, 'as65536' => 65536, '65551' => 65551] as $in => $docAs) {
+    check(lg_parse_asn_input((string)$in) === "AS$docAs is reserved for documentation: it only shows the format. Enter a public AS number.", 'AS di documentazione: ' . $in);
+}
+foreach (['23456', '64512', '65535', '65552', '4200000000'] as $in) {
+    check(lg_parse_asn_input($in) === ($in === '65552' ? ['kind' => 'asn', 'asn' => 65552] : 'Private and reserved AS numbers are not allowed.'), 'AS non di documentazione: ' . $in);
+}
+check(str_contains((string)file_get_contents(__DIR__ . '/../app/commands.php'), 'Only routable addresses and public AS numbers are accepted.'), 'guida: la riga dei limiti dice routable');
+check(lg_parse_rpki_input('192.0.2.0/24 AS64496') === $docMsg('192.0.2.0/24', 'prefix') && str_starts_with((string)lg_parse_rpki_input('AS64496 8.8.8.0/24'), 'AS64496 is reserved for documentation')
+    && lg_parse_host_or_ip('2001:db8::1', true, 6) === $docMsg('2001:db8::1', 'address'), 'documentazione: rpki e ping');
+
 // --- comandi
 $t = lg_parse_target('8.8.8.8', true);
 check(lg_command('route', $t) === 'show route 8.8.8.8 table inet.0 detail', 'cmd route v4');
@@ -158,6 +179,8 @@ file_put_contents($outDir . '/home.html', str_replace('/lg.css', 'lg.css', lg_pa
 $r = lg_handle(['r' => 'ap', 't' => 'ping', 'q' => '10.0.0.1'], fn() => throw new Exception('non deve girare'));
 check(($r['status'] ?? 0) === 400, 'privato rifiutato prima del router');
 file_put_contents($outDir . '/errore.html', str_replace('/lg.css', 'lg.css', lg_page(['r' => 'ap', 't' => 'ping', 'q' => '10.0.0.1'], $r)));
+$rd = lg_handle(['r' => 'ap', 't' => 'ping', 'q' => '192.0.2.1'], fn() => throw new Exception('non deve girare'));
+check(($rd['status'] ?? 0) === 400 && str_contains(lg_page(['r' => 'ap', 't' => 'ping', 'q' => '192.0.2.1'], $rd), '<p class="err" id="lg-err" role="alert">' . $docMsg('192.0.2.1', 'address') . '</p>'), 'documentazione: rifiuto nella pagina, prima del router');
 
 // la seconda volta la stessa domanda arriva dalla cache, senza runner
 $r = lg_handle(['r' => 'sbt', 't' => 'route', 'q' => '8.8.8.8'], fn() => throw new Exception('doveva usare la cache'));

@@ -148,9 +148,31 @@ function lg_parse_target(string $raw, bool $allowPrefix): array|string
     // GLOBAL_RANGE lascia passare il multicast (224.0.0.0/4, ff00::/8).
     $multicast = $af === 4 ? (ord($bin[0]) & 0xF0) === 0xE0 : ord($bin[0]) === 0xFF;
     if ($ip === false || $multicast || filter_var($ip, FILTER_VALIDATE_IP, $flags) === false) {
+        // Gli esempi suggeriti nel campo sono indirizzi di documentazione: chi li prova deve capire
+        // perché non vanno. Nel messaggio entra la forma canonica, mai il testo ricevuto.
+        if ($ip !== false && lg_doc_range($bin, $len)) {
+            return $ip . ($len === null ? '' : "/$len") . ' is reserved for documentation: it only shows the format. Enter a routable '
+                . ($len === null ? 'address.' : 'prefix.');
+        }
         return 'Only public addresses are allowed.';
     }
     return ['ip' => $ip, 'len' => $len, 'af' => $af];
+}
+
+/**
+ * Indirizzo, o prefisso tutto contenuto, in un blocco riservato alla documentazione (RFC 5737 e 3849).
+ * Un prefisso più corto del blocco non è «di documentazione»: resta al messaggio generico.
+ */
+function lg_doc_range(string $bin, ?int $len): bool
+{
+    foreach (['192.0.2.0/24', '198.51.100.0/24', '203.0.113.0/24', '2001:db8::/32'] as $r) {
+        [$net, $l] = explode('/', $r);
+        $nb = inet_pton($net);
+        if (strlen($nb) === strlen($bin) && ($len ?? strlen($bin) * 8) >= (int)$l && lg_mask($bin, (int)$l) === $nb) {
+            return true;
+        }
+    }
+    return false;
 }
 
 function lg_client_key(string $addr): string

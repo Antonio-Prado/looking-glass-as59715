@@ -76,6 +76,10 @@ function lg_parse_asn_input(string $raw): array|string
     }
     $asn = (int)$m[1];
     if (lg_asn_reserved($asn)) {
+        // 64496-64511 e 65536-65551 sono i numeri di documentazione (RFC 5398), quelli degli esempi nel campo.
+        if (($asn >= 64496 && $asn <= 64511) || ($asn >= 65536 && $asn <= 65551)) {
+            return "AS$asn is reserved for documentation: it only shows the format. Enter a public AS number.";
+        }
         return 'Private and reserved AS numbers are not allowed.';
     }
     return ['kind' => 'asn', 'asn' => $asn];
@@ -521,7 +525,7 @@ function lg_render_guide(bool $open): string
         . '<li><strong>Loss in mtr</strong> at an intermediate hop is often ICMP rate limiting on that router, not real loss, when the following hops show none.</li>'
         . '<li><strong>Permanent link</strong>: every result has a link you can share. It shows the result exactly as it was measured, with a button to run the query again; saved results are kept for ' . (int)$c['snapshot_days'] . ' days.</li></ul>'
         . '<h3>Limits</h3><ul>'
-        . '<li>Only public addresses and AS numbers are accepted. Host names are resolved by the looking glass to the first public address of the chosen IP version.</li>'
+        . '<li>Only routable addresses and public AS numbers are accepted. Host names are resolved by the looking glass to the first public address of the chosen IP version.</li>'
         . '<li>Up to ' . (int)$cpm . ' queries per minute and ' . (int)$cph . ' per hour from each address; AS path searches, which scan the whole routing table, up to '
         . (int)$hpm . ' per minute and ' . (int)$hph . ' per hour, showing at most ' . LG_AS_PATH_MAX_ROWS . ' paths.</li>'
         . '<li>Each router answers one query at a time, so you may have to wait a few seconds; the same query to the same router within '
