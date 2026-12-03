@@ -52,7 +52,8 @@ Go and try it: pick a router, pick a command, press Run. Nothing to install, not
 - ♿ **Light and accessible.** It works without JavaScript, makes no request to third parties and is checked
   with axe-core at every commit, in light, dark and narrow.
 - 🧩 **Yours in a few files.** Your AS number, your routers, your logo and your credits are configuration,
-  not code. Routers that are not Junos plug in as drivers.
+  not code. The Junos driver is included; for another system you write one, with a guide and a test that
+  checks it.
 
 ## Screenshots
 
