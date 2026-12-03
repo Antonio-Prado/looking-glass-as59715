@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/logo/logo.svg" width="96" height="96" alt="The logo of the project: a magnifying glass with a command prompt in its lens"></p>
+
 # The ultimate looking glass
 
 A looking glass for network operators: BGP with RPKI and ASPA validation, path map, ping, traceroute and
@@ -139,7 +141,7 @@ No other driver is included: only Junos has been tested on real routers.
 | `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract), `identity.php` (the code with another network), `install.php` (your `app/config.php`) and `a11y.py` (accessibility); `config.php`, `about.php` and `assets/` are the configuration the tests use |
 | `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
 | `vendor/` | third-party data and licences |
-| `docs/` | the driver guide (`docs/drivers.md`) and the screenshots shown on this page |
+| `docs/` | the driver guide (`docs/drivers.md`), the logo of the project (`docs/logo/`) and the screenshots shown on this page |
 
 ## Requirements
 
@@ -244,6 +246,9 @@ Third-party material keeps its own licence: see `THIRD-PARTY-NOTICES.md`.
 
 The SBTAP logo (`public_html/logo-sbtap.png` and `public_html/favicon.ico`) is not covered by the licence:
 it identifies AS59715 and must be replaced in any other installation (`logo` in `app/config.php`).
+
+The logo of the project (`docs/logo/`) is covered by the licence like the code: an installation without a
+logo of its own may use it.
 
 ## Contributing and contact
 

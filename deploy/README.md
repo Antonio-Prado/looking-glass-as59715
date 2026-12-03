@@ -128,6 +128,9 @@ shown, and neither is its item.
   logo, which the licence does not cover. `deploy/mkico.py` builds a `favicon.ico` from PNG files of 16, 32
   and 48 pixels.
 - Name your logo in `logo` in `app/config.php`, with the real size of the file.
+- Without a logo of your own you can use the one of the project, which the licence covers: copy
+  `docs/logo/logo-120.png` into `public_html/` (it is 120 by 120 pixels) and `docs/logo/favicon.ico` over
+  `public_html/favicon.ico`.
 - In `public_html/robots.txt` change the last `Allow:` line to the name of your logo (link previews read
   it), and the comment in the first line, which names the site.
 
