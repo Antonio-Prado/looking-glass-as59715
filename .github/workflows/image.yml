@@ -1,0 +1,94 @@
+name: image
+
+# Publishes the container image of a release on the GitHub Container Registry:
+#   ghcr.io/antonio-prado/ultimate-looking-glass:<version>, :<major.minor> and :latest
+# for amd64 and arm64. Each architecture is built on a runner of its own, tested with tests/container/run.sh,
+# and pushed only if the test passes.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build, such as v1.6.0"
+        required: true
+      latest:
+        description: "Also move the tag latest to this release"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/antonio-prado/ultimate-looking-glass
+  TAG: ${{ github.event.release.tag_name || inputs.tag }}
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - arch: amd64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: The tag is a release number
+        run: |
+          case "$TAG" in
+            v[0-9]*.[0-9]*.[0-9]*) ;;
+            *) echo "not a release tag: $TAG" >&2; exit 1 ;;
+          esac
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ github.event.release.tag_name || inputs.tag }}
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          docker build -t lg-release \
+            --build-arg "LG_RELEASE=${TAG#v}" \
+            --build-arg "LG_COMMIT=$(git rev-parse HEAD)" \
+            --build-arg "LG_DATE=$(git log -1 --format=%cI)" .
+
+      - name: Test the image that will be published
+        run: bash tests/container/run.sh lg-release
+
+      - name: Push
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ARCH: ${{ matrix.arch }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag lg-release "$IMAGE:${TAG#v}-$ARCH"
+          docker push "$IMAGE:${TAG#v}-$ARCH"
+
+  manifest:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: One name for both architectures
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LATEST: ${{ github.event_name == 'release' || inputs.latest }}
+        run: |
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          V="${TAG#v}"
+          set -- -t "$IMAGE:$V" -t "$IMAGE:${V%.*}"
+          if [ "$LATEST" = true ]; then set -- "$@" -t "$IMAGE:latest"; fi
+          docker buildx imagetools create "$@" "$IMAGE:$V-amd64" "$IMAGE:$V-arm64"
+          docker buildx imagetools inspect "$IMAGE:$V"

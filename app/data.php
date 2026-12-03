@@ -123,6 +123,7 @@ function lg_enrich_default(): array
             return [
                 'asn'   => lg_db_meta('asn_fetched'),
                 'aspa'  => lg_db_meta('aspa_generated'),
+                'aspa_fetched' => lg_db_meta('aspa_fetched'),
                 'nlnog' => lg_db_meta('comm_source'),
             ];
         },
@@ -199,10 +200,94 @@ function lg_comm_pattern_match(array $pattern, array $parts): bool
     return true;
 }
 
-/** Validità ROA di (prefisso, origine) dal Routinator di AS59715, con cache e tempo massimo. */
+/**
+ * Da dove vengono le validità ROA e l'elenco ASPA:
+ *   own     'rpki_api' in config.php: il validatore della rete (Routinator, o altro con la stessa interfaccia)
+ *   public  'rpki_api' vuoto e 'rpki_public' con un indirizzo: il servizio pubblico di Cloudflare, a cui il
+ *           server (non il visitatore) manda prefisso e AS di origine di ogni validità chiesta
+ *   none    nessuno dei due: ROA e ASPA restano «not checked»
+ * Senza la chiave 'rpki_public' vale none: un'installazione che aggiorna il codice non comincia a chiamare un
+ * servizio esterno senza che qualcuno lo abbia scritto nella sua configurazione.
+ */
+function lg_rpki_source(): array
+{
+    $c = lg_cfg();
+    $api = is_string($c['rpki_api'] ?? null) ? trim($c['rpki_api']) : '';
+    if ($api !== '') {
+        return ['kind' => 'own', 'url' => rtrim($api, '/'), 'timeout' => (float)$c['rpki_timeout'], 'budget' => (float)$c['enrich_budget']];
+    }
+    $p = $c['rpki_public'] ?? null;
+    $url = is_array($p) && is_string($p['url'] ?? null) ? trim($p['url']) : '';
+    if ($url === '') {
+        return ['kind' => 'none', 'url' => '', 'timeout' => 0.0, 'budget' => 0.0];
+    }
+    $num = fn(string $k, float $min, float $default): float => is_int($p[$k] ?? null) || is_float($p[$k] ?? null) ? max($min, (float)$p[$k]) : $default;
+    return ['kind' => 'public', 'url' => $url, 'timeout' => $num('timeout', 0.5, 3.0), 'budget' => $num('budget', 1.0, 6.0)];
+}
+
+/** Come la pagina chiama chi risponde sulle validità: il validatore della rete o quello pubblico. */
+function lg_rpki_name(): string
+{
+    return match (lg_rpki_source()['kind']) {
+        'own'    => lg_as() . ' RPKI validator',
+        'public' => 'Cloudflare RPKI validator',
+        default  => 'no RPKI validator',
+    };
+}
+
+/** Frase per una validità che non si è potuta chiedere o non è arrivata. */
+function lg_rpki_unanswered(): string
+{
+    return lg_rpki_source()['kind'] === 'none'
+        ? 'This looking glass has no RPKI validator.'
+        : 'The ' . lg_rpki_name() . ' did not answer in time.';
+}
+
+/**
+ * Risposta del servizio pubblico (GraphQL del portale RPKI di Cloudflare) a una domanda di validità, nella
+ * forma di lg_roa_lookup. null = non verificato: ogni risposta che non sia esattamente uno dei tre stati, con
+ * i ROA che lo spiegano, vale come nessuna risposta (il servizio risponde 200 anche quando sbaglia).
+ */
+function lg_parse_public_validity(string $body, string $prefix, int $origin): ?array
+{
+    $j = json_decode($body, true);
+    if (!is_array($j) || isset($j['errors']) || !is_array($j['data']['validation'] ?? null)) {
+        return null;
+    }
+    $v = $j['data']['validation'];
+    $state = ['Valid' => 'valid', 'Invalid' => 'invalid', 'NotFound' => 'not-found'][is_string($v['state'] ?? null) ? $v['state'] : ''] ?? null;
+    if ($state === null || !is_array($v['covering'] ?? null) || !preg_match('~/([0-9]{1,3})$~D', $prefix, $m)) {
+        return null;
+    }
+    $len = (int)$m[1];
+    $res = ['state' => $state, 'matched' => [], 'unmatched_as' => [], 'unmatched_length' => []];
+    $count = ['matched' => 0, 'unmatched_as' => 0, 'unmatched_length' => 0];
+    foreach ($v['covering'] as $x) {
+        $asn = $x['asn'] ?? null;
+        $p = $x['prefix']['prefix'] ?? null;
+        $max = $x['prefix']['maxLength'] ?? null;
+        if (!is_array($x) || !(is_int($asn) || is_float($asn)) || $asn < 0 || $asn > 4294967295 || (float)(int)$asn !== (float)$asn
+            || !is_string($p) || !preg_match('~^[0-9a-f.:]+/[0-9]{1,3}$~D', $p) || !is_int($max) || $max < 0 || $max > 128) {
+            return null; // un ROA illeggibile: meglio nessuna risposta che una mezza
+        }
+        $k = (int)$asn !== $origin ? 'unmatched_as' : ($max < $len ? 'unmatched_length' : 'matched');
+        $count[$k]++;
+        if (count($res[$k]) < 20) {
+            $res[$k][] = ['asn' => (int)$asn, 'prefix' => $p, 'max' => $max];
+        }
+    }
+    $expected = $count['matched'] > 0 ? 'valid' : ($count['unmatched_as'] + $count['unmatched_length'] > 0 ? 'invalid' : 'not-found');
+    return $state === $expected ? $res : null;
+}
+
+/** Validità ROA di (prefisso, origine) dal validatore della rete o da quello pubblico, con cache e tempo massimo. */
 function lg_roa_lookup(string $prefix, int $origin): ?array
 {
     $c = lg_cfg();
+    $src = lg_rpki_source();
+    if ($src['kind'] === 'none') {
+        return null;
+    }
     if ($origin <= 0 || $origin > 4294967295 || lg_asn_reserved($origin)) {
         return null;
     }
@@ -217,13 +302,23 @@ function lg_roa_lookup(string $prefix, int $origin): ?array
         return $cached['out'];
     }
     static $deadline = null;
-    $deadline ??= microtime(true) + $c['enrich_budget'];
+    $deadline ??= microtime(true) + $src['budget'];
     $left = $deadline - microtime(true);
     if ($left <= 0.2) {
         return null; // tempo finito: non verificato
     }
-    $url = rtrim($c['rpki_api'], '/') . '/api/v1/validity/AS' . $origin . '/' . $prefix;
-    $body = lg_http_get($url, min($c['rpki_timeout'], $left), 1 << 20);
+    if ($src['kind'] === 'public') {
+        // prefisso e origine sono già stati controllati qui sopra: nella domanda entrano solo cifre, lettere esadecimali, '.', ':' e '/'
+        $q = '{ validation(prefix: "' . $prefix . '", asn: ' . $origin . ') { state covering { asn prefix { prefix maxLength } } } }';
+        $body = lg_http_get($src['url'], min($src['timeout'], $left), 1 << 20, (string)json_encode(['query' => $q]));
+        $res = $body === null ? null : lg_parse_public_validity($body, $prefix, $origin);
+        if ($res !== null) {
+            lg_cache_put($key, ['t' => time(), 'out' => $res]);
+        }
+        return $res;
+    }
+    $url = $src['url'] . '/api/v1/validity/AS' . $origin . '/' . $prefix;
+    $body = lg_http_get($url, min($src['timeout'], $left), 1 << 20);
     $j = $body === null ? null : json_decode($body, true);
     $v = $j['validated_route']['validity'] ?? null;
     if (!is_array($v) || !in_array($v['state'] ?? null, ['valid', 'invalid', 'not-found'], true)) {
@@ -249,8 +344,20 @@ function lg_roa_lookup(string $prefix, int $origin): ?array
     return $res;
 }
 
-/** GET via curl, solo HTTPS, tempo e dimensione massimi. null = errore. */
-function lg_http_get(string $url, float $timeout, int $maxBytes): ?string
+/** Come il looking glass si presenta ai servizi a cui chiede dati: 'http_ua' in config.php, o il numero di AS e l'indirizzo pubblico. */
+function lg_http_ua(): string
+{
+    $c = lg_cfg();
+    $ua = is_string($c['http_ua'] ?? null) ? trim($c['http_ua']) : '';
+    if ($ua === '') {
+        $url = is_string($c['public_url'] ?? null) ? trim($c['public_url']) : '';
+        $ua = lg_as() . '-looking-glass' . ($url !== '' ? ' (+' . $url . ')' : '');
+    }
+    return substr((string)preg_replace('/[^\x20-\x7e]/', '', $ua), 0, 200);
+}
+
+/** GET via curl (POST con un corpo JSON se $json non è null), solo HTTPS, tempo e dimensione massimi. null = errore. */
+function lg_http_get(string $url, float $timeout, int $maxBytes, ?string $json = null): ?string
 {
     if (!str_starts_with($url, 'https://') || !function_exists('curl_init')) {
         return null;
@@ -266,7 +373,7 @@ function lg_http_get(string $url, float $timeout, int $maxBytes): ?string
         CURLOPT_FOLLOWLOCATION => false,
         CURLOPT_CONNECTTIMEOUT_MS => (int)max(200, min(5000, $timeout * 1000)),
         CURLOPT_TIMEOUT_MS     => (int)max(300, $timeout * 1000),
-        CURLOPT_USERAGENT      => lg_cfg()['http_ua'],
+        CURLOPT_USERAGENT      => lg_http_ua(),
         CURLOPT_WRITEFUNCTION  => function ($ch, string $data) use (&$buf, $maxBytes): int {
             if (strlen($buf) + strlen($data) > $maxBytes) {
                 return 0; // troppo grande: interrompe
@@ -275,10 +382,14 @@ function lg_http_get(string $url, float $timeout, int $maxBytes): ?string
             return strlen($data);
         },
     ]);
+    if ($json !== null) {
+        curl_setopt_array($ch, [CURLOPT_POST => true, CURLOPT_POSTFIELDS => $json,
+            CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'Accept: application/json']]);
+    }
     $ok = curl_exec($ch);
     $code = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     if ($ok === false || $code !== 200) {
-        error_log('lg: GET ' . preg_replace('~^(https://[^/]+).*~', '$1', $url) . " fallita (http $code): " . curl_error($ch));
+        error_log('lg: ' . ($json === null ? 'GET ' : 'POST ') . preg_replace('~^(https://[^/]+).*~', '$1', $url) . " fallita (http $code): " . curl_error($ch));
         return null;
     }
     return $buf;
@@ -326,6 +437,43 @@ function lg_parse_aspa_json(string $json): ?array
         $out[(int)$m[1]] = $prov;
     }
     return ['aspas' => $out, 'generated' => (string)($j['metadata']['generatedTime'] ?? '')];
+}
+
+/**
+ * Elenco ASPA dal servizio pubblico (GraphQL del portale RPKI di Cloudflare): un oggetto per ASPA pubblicato,
+ * anche più d'uno per lo stesso cliente (i fornitori si sommano). null = risposta da non usare: un errore,
+ * un oggetto illeggibile, o tanti oggetti quanti il limite chiesto (l'elenco potrebbe essere tagliato).
+ */
+function lg_parse_public_aspa(string $body, int $limit, int $now): ?array
+{
+    $j = json_decode($body, true);
+    if (!is_array($j) || isset($j['errors']) || !is_array($j['data']['resource'] ?? null) || count($j['data']['resource']) >= $limit) {
+        return null;
+    }
+    $ok = fn(mixed $n): bool => (is_int($n) || is_float($n)) && $n >= 0 && $n <= 4294967295 && (float)(int)$n === (float)$n;
+    $out = [];
+    foreach ($j['data']['resource'] as $a) {
+        if (!is_array($a) || !$ok($a['asn'] ?? null) || !is_array($a['providers'] ?? null)) {
+            return null;
+        }
+        // solo gli oggetti in vigore: non ritirati, già validi e non scaduti
+        if (($a['state'] ?? '') !== 'ADDED' || (float)($a['validFrom'] ?? 0) > $now || (float)($a['validTo'] ?? 0) < $now) {
+            continue;
+        }
+        $cust = (int)$a['asn'];
+        $out[$cust] ??= [];
+        foreach ($a['providers'] as $p) {
+            if (!$ok($p)) {
+                return null;
+            }
+            $out[$cust][(int)$p] = true;
+        }
+    }
+    foreach ($out as $cust => $prov) {
+        ksort($prov);
+        $out[$cust] = array_keys($prov);
+    }
+    return ['aspas' => $out, 'generated' => ''];
 }
 
 /**
@@ -400,10 +548,21 @@ function lg_refresh_main(array $argv): int
         return $v === false ? null : (string)$v;
     };
 
-    // ASPA dal Routinator di AS59715
-    $body = lg_http_get(rtrim($c['rpki_api'], '/') . '/json?exclude=routeOrigins,routerKeys', 30, 32 << 20);
-    $aspa = $body === null ? null : lg_parse_aspa_json($body);
-    if ($aspa !== null && count($aspa['aspas']) >= $c['aspa_min_count']) {
+    // ASPA dal validatore della rete (Routinator) o da quello pubblico; senza nessuno dei due, niente da aggiornare
+    $src = lg_rpki_source();
+    $aspa = null;
+    if ($src['kind'] === 'own') {
+        $body = lg_http_get($src['url'] . '/json?exclude=routeOrigins,routerKeys', 30, 32 << 20);
+        $aspa = $body === null ? null : lg_parse_aspa_json($body);
+    } elseif ($src['kind'] === 'public') {
+        $limit = 200000;
+        $q = '{ resource(type: ASPA, limit: ' . $limit . ') { ... on ASPA { asn providers state validFrom validTo } } }';
+        $body = lg_http_get($src['url'], 30, 32 << 20, (string)json_encode(['query' => $q]));
+        $aspa = $body === null ? null : lg_parse_public_aspa($body, $limit, time());
+    }
+    if ($src['kind'] === 'none') {
+        echo "ASPA: nessun validatore RPKI configurato, niente da aggiornare\n";
+    } elseif ($aspa !== null && count($aspa['aspas']) >= $c['aspa_min_count']) {
         $db->beginTransaction();
         $db->exec('DELETE FROM aspa');
         $st = $db->prepare('INSERT INTO aspa (customer, providers) VALUES (?, ?)');
@@ -413,7 +572,7 @@ function lg_refresh_main(array $argv): int
         lg_meta_set($db, 'aspa_fetched', (string)time());
         lg_meta_set($db, 'aspa_generated', $aspa['generated']);
         $db->commit();
-        echo 'ASPA: ', count($aspa['aspas']), " oggetti (Routinator {$aspa['generated']})\n";
+        echo 'ASPA: ', count($aspa['aspas']), ' oggetti (', $src['kind'] === 'own' ? "Routinator {$aspa['generated']}" : 'servizio pubblico', ")\n";
     } else {
         echo "ASPA: aggiornamento non riuscito, restano i dati precedenti\n";
         $rc = 1;

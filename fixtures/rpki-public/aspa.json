@@ -1,0 +1,101 @@
+{
+ "data": {
+  "resource": [
+   {
+    "asn": 34452,
+    "providers": [
+     41051,
+     214205
+    ],
+    "state": "ADDED",
+    "validFrom": 1793651004,
+    "validTo": 1814400000
+   },
+   {
+    "asn": 34445,
+    "providers": [
+     212895
+    ],
+    "state": "ADDED",
+    "validFrom": 1779271716,
+    "validTo": 1814400000
+   },
+   {
+    "asn": 136854,
+    "providers": [
+     23947,
+     131111
+    ],
+    "state": "ADDED",
+    "validFrom": 1789631189,
+    "validTo": 1803945600
+   },
+   {
+    "asn": 136854,
+    "providers": [
+     23947,
+     131111
+    ],
+    "state": "ADDED",
+    "validFrom": 1789630823,
+    "validTo": 1821080723
+   },
+   {
+    "asn": 148100,
+    "providers": [
+     9885
+    ],
+    "state": "ADDED",
+    "validFrom": 1786600482,
+    "validTo": 1818050382
+   },
+   {
+    "asn": 59182,
+    "providers": [
+     9885,
+     55824
+    ],
+    "state": "ADDED",
+    "validFrom": 1786600467,
+    "validTo": 1818050367
+   },
+   {
+    "asn": 148100,
+    "providers": [
+     9885,
+     55824
+    ],
+    "state": "ADDED",
+    "validFrom": 1786971160,
+    "validTo": 1818421060
+   },
+   {
+    "asn": 59182,
+    "providers": [
+     0
+    ],
+    "state": "ADDED",
+    "validFrom": 1793012481,
+    "validTo": 1824462381
+   },
+   {
+    "asn": 61574,
+    "providers": [
+     47065
+    ],
+    "state": "ADDED",
+    "validFrom": 1786470431,
+    "validTo": 1817920331
+   },
+   {
+    "asn": 61574,
+    "providers": [
+     47065
+    ],
+    "state": "ADDED",
+    "validFrom": 1791705313,
+    "validTo": 1823155213
+   }
+  ]
+ }
+}

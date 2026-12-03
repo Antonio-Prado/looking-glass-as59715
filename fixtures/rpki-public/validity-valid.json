@@ -1,0 +1,16 @@
+{
+	"data": {
+		"validation": {
+			"covering": [
+				{
+					"asn": 13335,
+					"prefix": {
+						"maxLength": 24,
+						"prefix": "1.1.1.0/24"
+					}
+				}
+			],
+			"state": "Valid"
+		}
+	}
+}

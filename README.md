@@ -22,6 +22,7 @@
   <a href="https://lg.as59715.net/"><b>Try it live</b></a> &nbsp;·&nbsp;
   <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
   <a href="#installing-it-for-your-own-network">Install it for your network</a> &nbsp;·&nbsp;
+  <a href="deploy/docker/README.md">Run it in a container</a> &nbsp;·&nbsp;
   <a href="docs/drivers.md">Write a driver</a> &nbsp;·&nbsp;
   <a href="#contributing-and-contact">Say hello</a>
 </p>
@@ -51,6 +52,8 @@ Go and try it: pick a router, pick a command, press Run. Nothing to install, not
   visitor and per router, every output escaped.
 - ♿ **Light and accessible.** It works without JavaScript, makes no request to third parties and is checked
   with axe-core at every commit, in light, dark and narrow.
+- 📦 **In a container, if you prefer.** One image with nginx, PHP and the runner, ready to download: give it
+  your configuration, put your reverse proxy in front, and it runs. No RPKI validator of your own? It can ask a public one.
 - 🧩 **Yours in a few files.** Your AS number, your routers, your logo and your credits are configuration,
   not code. The Junos driver is included; for another system you write one, with a guide and a test that
   checks it.
@@ -95,7 +98,7 @@ Eight commands, each sent to one of the border routers (two, at AS59715):
 | ping | `ping` to an address or host name |
 | udp traceroute | `traceroute`, with AS numbers and without reverse DNS |
 | icmp traceroute (mtr) | `traceroute monitor`, with loss and timings for each hop |
-| rpki check | ROA validity of a prefix and origin AS, asked to a Routinator instance, without the routers |
+| rpki check | ROA validity of a prefix and origin AS, asked to the RPKI validator, without the routers |
 
 Around the answers:
 
@@ -118,8 +121,12 @@ the numbers on the path map, were checked by hand against WCAG 2.2 AA.
 
 ## Installing it for your own network
 
-You are welcome to run it for your own network, and you edit nothing in the code. **[`deploy/README.md`](deploy/README.md)
-is the guide**: one list of steps, from your copy of this repository to a working page, each with the command
+You are welcome to run it for your own network, and you edit nothing in the code. There are two ways: on a
+server of yours, described here, or **in a container**, with nginx, PHP and the runner already in place:
+[`deploy/docker/README.md`](deploy/docker/README.md). The image is published with each release at
+`ghcr.io/antonio-prado/ultimate-looking-glass`. The configuration is the same in both.
+
+For a server, **[`deploy/README.md`](deploy/README.md) is the guide**: one list of steps, from your copy of this repository to a working page, each with the command
 that checks it. In short:
 
 1. **Your network**, in your copy of the repository: `app/config.php` (AS number, operator, logo, texts and
@@ -165,7 +172,10 @@ name well-known addresses and one path through AS6762.
 - nginx, sudo, an OpenSSH client and systemd on the web server.
 - Routers reachable over SSH, running a system that has a driver. The Junos driver is included; for
   another system see `docs/drivers.md`.
-- A Routinator instance for ROA validity and ASPA objects (`rpki_api` in `app/config.php`).
+- An RPKI validator for ROA validity and ASPA objects: your own Routinator (`rpki_api` in `app/config.php`)
+  or, if you have none, the public one of Cloudflare (`rpki_public`). The public one needs nothing installed,
+  is slower, has no published guarantee, and receives from your server the prefix and the origin AS of each
+  validity asked. With neither, the page shows ROA and ASPA as "not checked".
 
 ## Credits
 
@@ -210,7 +220,7 @@ browser → reverse proxy → nginx → PHP-FPM pool (site user)
   persistent connection per router and queues the queries.
 - **Limits.** 10 uncached queries per minute and 100 per hour per visitor (IPv6 counted per /64), 20 per
   minute per router, 3 per minute and 30 per hour for AS path searches, a 60 second cache.
-- **Output is escaped.** Everything that comes from routers, DNS, RIPE, NLNOG, Routinator or the visitor is
+- **Output is escaped.** Everything that comes from routers, DNS, RIPE, NLNOG, the RPKI validator or the visitor is
   escaped before it reaches the page, and the page is served with a Content-Security-Policy that allows
   only the site's own script and style sheet. `tests/xss.php` puts hostile data in every such field and
   reads the page with an HTML5 parser.
@@ -243,8 +253,8 @@ No other driver is included: only Junos has been tested on real routers.
 |---|---|
 | `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `driver.php` (driver contract and loader) and `drivers/` (one file per network operating system), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job); `config.php` (the configuration: network, routers, limits) and `about.php` (the operator's privacy and accessibility notes) |
 | `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
-| `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder, with placeholders that `deploy/fill.sh` fills: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration; and the Junos login class |
-| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract), `identity.php` (the code with another network), `install.php` (your `app/config.php`) and `a11y.py` (accessibility); `config.php`, `about.php` and `assets/` are the configuration the tests use |
+| `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder, with placeholders that `deploy/fill.sh` fills: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration; the Junos login class; and `deploy/docker/`, the container image with its own guide (`deploy/docker/README.md`) |
+| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract), `identity.php` (the code with another network), `install.php` (your `app/config.php`), `a11y.py` (accessibility) and `container/run.sh` (the container image, with a fake router); `config.php`, `about.php` and `assets/` are the configuration the tests use |
 | `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
 | `vendor/` | third-party data and licences |
 | `docs/` | the driver guide (`docs/drivers.md`), the drawing of the logo of the project (`docs/logo/logo.svg`) and the screenshots shown on this page |
@@ -276,7 +286,19 @@ php tests/run.php fixtures /tmp/lg-pages
 python3 tests/a11y.py /tmp/lg-pages /path/to/axe.min.js
 ```
 
-All six run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
+A seventh is about the container image. It builds the image, starts it next to a fake router that answers
+over SSH with two of the captured answers, and follows a query from the page to the router and back; it also
+checks that the site user cannot read the SSH key, that host keys are not accepted by themselves and that
+saved results survive a new container. It needs Docker; apart from what the build downloads, it asks
+nothing outside your machine:
+
+```
+bash tests/container/run.sh
+```
+
+All seven run on GitHub at every push and pull request (`.github/workflows/tests.yml`); the test of the
+container runs on amd64 and on arm64. At each release `.github/workflows/image.yml` builds the image, runs
+that test on it and publishes it only if it passes.
 
 ## What differs from production
 
@@ -292,6 +314,11 @@ All six run on GitHub at every push and pull request (`.github/workflows/tests.y
 - The tests use a neutral image as logo (`tests/assets/logo-test.png`), not the logo of the operator.
 - `deploy/nginx-site.conf` reads the certificate from the certificate folder given to `deploy/fill.sh`; the
   production file names one certificate file of the server.
+- The container image (`Dockerfile`, `deploy/docker/`) is not what production runs: production is the
+  installation of `deploy/README.md`. The image starts with the configuration of an invented network and
+  carries none of the logos of AS59715.
+- Production asks its own validator: the public one (`rpki_public`) is written in the configuration and not
+  used there.
 - The operations notes of the production installation are not included.
 
 ## Licence

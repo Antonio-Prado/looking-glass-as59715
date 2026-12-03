@@ -105,7 +105,7 @@ function lg_snap_url(string $id): string
 function lg_snap_when_where(array $s): string
 {
     $router = lg_cfg()['routers'][$s['router']] ?? null;
-    return date('Y-m-d H:i:s T', (int)$s['t']) . ' ' . ($s['command'] === 'rpki' ? 'with the ' . lg_as() . ' RPKI validator'
+    return date('Y-m-d H:i:s T', (int)$s['t']) . ' ' . ($s['command'] === 'rpki' ? 'with the ' . lg_rpki_name()
         : 'from ' . ($router ? $router['host'] . ' (' . $router['place'] . ')' : lg_as()));
 }
 

@@ -4,6 +4,9 @@ This guide takes you from a copy of this repository to a working looking glass f
 describes the installation used in production: Debian, nginx, PHP-FPM 8.5, one folder for the site and two
 system users.
 
+If you prefer a container, [`deploy/docker/README.md`](docker/README.md) does part B for you: the image
+holds nginx, PHP-FPM and the runner. Parts A (your configuration) and C (your routers) are the same.
+
 Nothing in the code is edited. What belongs to your network (AS number, operator, logo, routers, texts) is
 in `app/config.php` and `app/about.php`; what belongs to your server (host name, site user, site folder) is
 a placeholder in the files of `deploy/`, filled by `deploy/fill.sh`.
@@ -65,9 +68,16 @@ example. Set these:
 - **`routers`**: your routers. See below.
 - **`public_url`**, **`http_ua`**, **`contact`**, **`author`**: the address of the looking glass, the
   User-Agent of its own requests, the contact address shown in the page and the author in its metadata.
-- **`rpki_api`**: your Routinator instance, for ROA validity and ASPA objects. Without one the looking
-  glass works, with these limits: `rpki check` says that the validator did not answer, routes carry no ROA
-  state and AS paths carry no ASPA state.
+- **`rpki_api`**: your Routinator instance, for ROA validity and ASPA objects. It is the fastest source
+  and depends on nobody else.
+- **`rpki_public`**: used only when `rpki_api` is empty. Its `url` is the public RPKI validator of
+  Cloudflare (the interface of the portal rpki.cloudflare.com): nothing to install, but no published
+  documentation, terms or guarantee, and slower answers (`timeout` and `budget` take the place of
+  `rpki_timeout` and `enrich_budget`). Your server, not the visitor, sends it the prefix and the origin AS
+  of every validity it asks, and reads its list of ASPA objects at every refresh: say so in your Privacy
+  section (A2). With `rpki_api` empty and `'url' => ''`, or without the key, there is no validator: the
+  looking glass works, `rpki check` says so, routes carry no ROA state and AS paths no ASPA state.
+  `php tests/install.php` (A4) names the source in use.
 - **`project_url`**: the repository linked at the bottom of the page (`''` removes the three items Release,
   Source and Contribute). If you run a modified copy, point it to your own repository. The release and the
   commit in use are not in the code: they are read from `SITE/build.json` (`build_file`), see "Updating".
@@ -382,12 +392,12 @@ sudo -u "$SITEUSER" php8.5 "$SITE/app/refresh.php" --force
 ```
 
 The timer runs `app/refresh.php` every 15 minutes as the site user and writes only in `SITE/data/`: ASPA
-objects at every run (from `rpki_api`), the RIPE NCC `asn.txt` once a day, the community dictionary when it
-changes. The last command loads the data once by hand; it needs to reach `ftp.ripe.net` and your
-Routinator. The log is in the journal of the `lg-refresh` unit.
+objects at every run (from `rpki_api`, or from the public validator of `rpki_public`), the RIPE NCC
+`asn.txt` once a day, the community dictionary when it changes. The last command loads the data once by
+hand; it needs to reach `ftp.ripe.net` and the validator. The log is in the journal of the `lg-refresh` unit.
 
 Until the data is loaded the looking glass works, and its footer says that AS names are not available. If
-the Routinator cannot be reached the command still ends well: AS names and communities are loaded, ASPA
+the validator cannot be reached the command still ends well: AS names and communities are loaded, ASPA
 objects are not.
 
 ### B9. Query log

@@ -50,6 +50,23 @@ jobs:
           if grep -rn -e '@LG_' -e 'as59715' "$RUNNER_TEMP/deploy"; then exit 1; fi
           php -l "$RUNNER_TEMP/deploy/lg-runner"
 
+  container:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Builds the image and a fake router, and follows a query from the page to the router and back.
+      # Nothing is published and nothing outside the runner is asked.
+      - name: The container image, with a fake router
+        run: bash tests/container/run.sh
+
   accessibility:
     runs-on: ubuntu-latest
     timeout-minutes: 15

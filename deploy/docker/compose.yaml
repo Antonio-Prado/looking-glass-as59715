@@ -1,0 +1,48 @@
+# The looking glass in a container, behind your own reverse proxy. See deploy/docker/README.md.
+#
+#   docker compose up -d
+#
+# It uses the image published with each release. ":latest" follows the releases: write a version, such as
+# ":1.6.0", to stay on one. To use an image you built from the repository instead, name it in LG_IMAGE:
+#
+#   docker build -t ultimate-looking-glass .
+#   LG_IMAGE=ultimate-looking-glass docker compose -f deploy/docker/compose.yaml up -d
+#
+name: ultimate-looking-glass
+
+services:
+  lg:
+    image: ${LG_IMAGE:-ghcr.io/antonio-prado/ultimate-looking-glass:latest}
+    restart: unless-stopped
+    # Plain HTTP, for the reverse proxy of this host only. Do not publish it to the Internet as it is:
+    # TLS belongs to the proxy.
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # The address of your reverse proxy as the container sees it (or its network), so that limits, log and
+      # "Your IP" use the address of the visitor. Empty: the address the connection comes from, whatever the headers say.
+      # A proxy that runs on this host and connects to 127.0.0.1:8080 is seen as 172.30.64.1, the gateway of
+      # the network below.
+      LG_TRUSTED_PROXIES: ""
+      # The header your proxy writes the address of the visitor in.
+      LG_REAL_IP_HEADER: "X-Forwarded-For"
+    volumes:
+      # Your configuration: config.php, about.php, ssh_config, known_hosts and public/ (logo, favicon, robots.txt).
+      # At the first start the example files are written here.
+      - ./config:/config
+      # The SSH key, saved results, AS names and the query log.
+      - lg-data:/data
+    networks:
+      - lg
+
+# A network with fixed addresses: the address of the proxy must not change when the container is made again.
+# Choose another subnet if this one is in use on your host.
+networks:
+  lg:
+    ipam:
+      config:
+        - subnet: 172.30.64.0/24
+          gateway: 172.30.64.1
+
+volumes:
+  lg-data:

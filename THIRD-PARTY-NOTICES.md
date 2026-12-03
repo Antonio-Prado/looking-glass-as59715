@@ -72,4 +72,7 @@ SOFTWARE.
 ## Data downloaded at run time (not in this repository)
 
 - AS names and countries: RIPE NCC `asn.txt` (https://ftp.ripe.net/ripe/asnames/asn.txt)
-- ROA validity and ASPA objects: the operator's own Routinator instance
+- ROA validity and ASPA objects: the operator's own Routinator instance (`rpki_api`) or, when there is none
+  and the configuration says so (`rpki_public`), the public RPKI validator of Cloudflare, through the
+  interface of its portal (https://rpki.cloudflare.com/). That interface has no published documentation or
+  terms; `fixtures/rpki-public/` holds a few of its answers, captured on 3 December 2026, for the tests.

@@ -150,7 +150,7 @@ function lg_router_commands(string $rtype, array $t, string $rid = ''): array
 function lg_display_command(string $type, array $t, string $rid = ''): string
 {
     if ($type === 'rpki') {
-        return 'rpki check ' . $t['prefix'] . ' AS' . $t['asn'] . ' (' . lg_as() . ' RPKI validator)';
+        return 'rpki check ' . $t['prefix'] . ' AS' . $t['asn'] . ' (' . lg_rpki_name() . ')';
     }
     $router = lg_cfg()['routers'][$rid] ?? [];
     return (lg_driver($router)['display'])(LG_ROUTER_TYPE[$type], $t, $router);

@@ -29,7 +29,9 @@ tests that read them, and a note of the system and release it was tried on.
    ```
 
    A change to the page or to the style sheet must also pass the accessibility check (`tests/a11y.py`,
-   described in the README); it runs on GitHub for every pull request.
+   described in the README); it runs on GitHub for every pull request. So does the test of the container
+   image (`bash tests/container/run.sh`, which needs Docker): run it after a change to `Dockerfile`, to
+   `deploy/` or to the way the runner is called.
 4. Add or update a test for what you changed. Anything that reaches the page from a router, DNS or another
    outside source needs a case in `tests/xss.php`.
 5. Open a pull request against `main`.

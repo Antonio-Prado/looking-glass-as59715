@@ -1,0 +1,19 @@
+{
+	"data": {
+		"validation": null
+	},
+	"errors": [
+		{
+			"message": "runtime error: invalid memory address or nil pointer dereference",
+			"locations": [
+				{
+					"line": 1,
+					"column": 3
+				}
+			],
+			"path": [
+				"validation"
+			]
+		}
+	]
+}

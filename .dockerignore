@@ -1,0 +1,6 @@
+# What the images do not need: the Dockerfile copies app/, public_html/, vendor/, three files of tests/ and
+# deploy/; the fake router of tests/container copies two files of fixtures/.
+.git
+.github
+docs
+deploy/docker/config

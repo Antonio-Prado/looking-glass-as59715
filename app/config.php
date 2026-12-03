@@ -111,6 +111,13 @@ return [
     // Dati di contorno (app/data.php): database scritto dal timer lg-refresh come utente lg.
     'data_db'        => $base . '/data/lg.sqlite',
     'rpki_api'       => 'https://rpki.as59715.net',   // Routinator di AS59715
+    // Senza un validatore proprio ('rpki_api' vuoto) si può usare quello pubblico di Cloudflare: l'indirizzo qui
+    // sotto è l'interfaccia del suo portale rpki.cloudflare.com, che non ha documentazione né garanzie pubblicate.
+    // Il server (non il visitatore) gli manda prefisso e AS di origine di ogni validità chiesta, e ogni quarto
+    // d'ora ne legge l'elenco ASPA. È più lento di un validatore in casa: 'timeout' e 'budget' prendono qui il
+    // posto di 'rpki_timeout' ed 'enrich_budget'. Finché 'rpki_api' ha un valore questa chiave non è usata;
+    // 'url' vuoto, o la chiave assente, e senza 'rpki_api' ROA e ASPA restano «not checked».
+    'rpki_public'    => ['url' => 'https://rpki.cloudflare.com/api/graphql', 'timeout' => 3.0, 'budget' => 6.0],
     'rpki_timeout'   => 1.5,    // s per richiesta di validità ROA
     'enrich_budget'  => 2.5,    // s in tutto per le richieste ROA di una pagina
     'enrich_ttl'     => 900,    // cache delle validità ROA (un giro di Routinator)
@@ -121,6 +128,7 @@ return [
     'asn_min_count'  => 50000,
     'nlnog_dir'      => $base . '/vendor/nlnog/communities',
     'flags_dir'      => $base . '/public_html/flags',
+    // come il looking glass si presenta ai servizi a cui chiede dati ('' = numero di AS e 'public_url')
     'http_ua'        => 'AS59715-looking-glass/1.0 (+https://lg.as59715.net/)',
 
     // Log delle domande: una riga JSON per domanda eseguita (IP del visitatore, router, comando,

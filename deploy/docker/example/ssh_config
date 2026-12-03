@@ -1,0 +1,9 @@
+# Your routers: one Host block for each 'host' in 'routers' of config.php, with its management address.
+# The container adds the settings common to all of them (user "lg", the key, strict host key checking, one
+# persistent connection per router): they are the "Host *" block of deploy/ssh_config. A setting written in
+# a block here wins over the common one, for example another Port or User for one router.
+Host router-1
+    HostName 198.51.100.1
+Host router-2
+    HostName 198.51.100.2
+    Port 22

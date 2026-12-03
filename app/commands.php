@@ -278,7 +278,7 @@ function lg_render_rpki(array $r): string
     $v = $r['rpki'] ?? null;
     $head = '<p><code>' . h($t['prefix']) . '</code> originated by ' . lg_render_asn($t['asn']) . '</p>';
     if ($v === null) {
-        return $head . '<p class="verdict none"><span class="pill nc">not checked</span> The ' . lg_as() . ' RPKI validator did not answer in time.</p>';
+        return $head . '<p class="verdict none"><span class="pill nc">not checked</span> ' . h(lg_rpki_unanswered()) . '</p>';
     }
     $list = function (string $title, array $vrps): string {
         if (!$vrps) {
@@ -507,7 +507,11 @@ function lg_render_guide(bool $open): string
         . '<span class="pill no">ASPA</span> it has not, <span class="pill nc">ASPA?</span> the RPKI data could not be checked.</li>'
         . '<li><strong>ROA</strong>: <span class="pill ok">valid</span> a ROA covers the prefix and authorizes its origin AS, '
         . '<span class="pill bad">invalid</span> ROAs cover it but authorize another origin or a shorter prefix, <span class="pill nr">no ROA</span> no ROA covers it. '
-        . 'RPKI data come from the ' . lg_as() . ' validator; “RPKI (router)”, and the RPKI column of AS path searches, is the state the router itself computed from the ' . lg_as() . ' validators.</li>'
+        . match (lg_rpki_source()['kind']) {
+            'own'    => 'RPKI data come from the ' . lg_as() . ' validator',
+            'public' => 'RPKI data come from the public Cloudflare RPKI validator',
+            default  => 'This looking glass has no RPKI validator of its own',
+        } . '; “RPKI (router)”, and the RPKI column of AS path searches, is the state the router itself computed from the ' . lg_as() . ' validators.</li>'
         . '<li><strong>Origin code</strong>: the letter at the end of an AS path is the BGP origin attribute (I = IGP, E = EGP, ? = incomplete), not an RPKI state.</li>'
         . '<li><strong>Communities</strong>: hover or tap for their meaning (' . lg_as() . ' communities, IETF well-known communities and the NLNOG community dictionary).</li>'
         . (($c['blackhole_community'] ?? '') !== ''

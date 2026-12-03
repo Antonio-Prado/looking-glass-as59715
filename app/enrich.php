@@ -182,7 +182,7 @@ function lg_render_roa(string $prefix, array $e): string
     }
     $r = (lg_enrich()['roa'])($prefix, $origin);
     if ($r === null) {
-        return lg_tip('<span class="pill nc">not checked</span>', ['The ' . lg_as() . ' RPKI validator did not answer in time: ROA not checked.'], 'roa');
+        return lg_tip('<span class="pill nc">not checked</span>', [rtrim(lg_rpki_unanswered(), '.') . ': ROA not checked.'], 'roa');
     }
     $all = array_merge($r['matched'], $r['unmatched_as'], $r['unmatched_length']);
     if ($r['state'] === 'valid') {
@@ -239,8 +239,15 @@ function lg_render_sources(): string
     $s = (lg_enrich()['sources'])();
     $asn = isset($s['asn']) && ctype_digit((string)$s['asn']) ? gmdate('Y-m-d', (int)$s['asn']) : 'not available';
     $aspa = isset($s['aspa']) && $s['aspa'] !== '' ? lg_clean_text((string)$s['aspa'], 40) : 'not available';
+    // il validatore pubblico non dice a quando risalgono i suoi dati: per quello si mostra quando l'elenco è stato letto
+    $read = isset($s['aspa_fetched']) && ctype_digit((string)$s['aspa_fetched']) ? gmdate('Y-m-d H:i', (int)$s['aspa_fetched']) . ' UTC' : 'not available';
+    $rpki = match (lg_rpki_source()['kind']) {
+        'own'    => 'ROA and ASPA: ' . lg_rpki_name() . ' (ASPA data of ' . h($aspa) . '). ',
+        'public' => 'ROA and ASPA: ' . lg_rpki_name() . ' (ASPA list read on ' . h($read) . '). ',
+        default  => 'ROA and ASPA: not checked, this looking glass has no RPKI validator. ',
+    };
     return '<p class="small muted">AS names and registration countries: RIPE NCC asn.txt (' . h($asn) . '). '
-        . 'ROA and ASPA: ' . lg_as() . ' RPKI validator (ASPA data of ' . h($aspa) . '). '
+        . $rpki
         . 'Community descriptions: ' . lg_as() . ', IETF well-known communities and the NLNOG community dictionary (ISC licence). '
         . 'Flags: flag-icons (MIT licence).</p>';
 }

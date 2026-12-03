@@ -12,3 +12,8 @@ values (`198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`). The tests were ch
 they still check that none of those values reaches the page.
 
 After a change to the routers' BGP configuration, capture new answers and run the tests again.
+
+`rpki-public/` holds answers of the public RPKI validator of Cloudflare (the interface of its portal
+rpki.cloudflare.com), captured on 3 December 2026 and unchanged: five validity answers, one error that the
+service sends with a 200 status, and ten ASPA objects out of its list. `tests/run.php` reads them to check
+how the looking glass understands that service, without asking it anything.

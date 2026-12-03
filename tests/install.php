@@ -39,7 +39,7 @@ $public = dirname(__DIR__) . '/public_html';
 
 // --- ogni chiave attesa c'è, con un valore dello stesso genere
 $kind = fn(mixed $v): string => is_int($v) || is_float($v) ? 'number' : gettype($v);
-$optional = ['operator_logo', 'credits'];   // keys an installation may leave out
+$optional = ['operator_logo', 'credits', 'rpki_public'];   // keys an installation may leave out
 foreach ($fixture as $k => $v) {
     if (in_array($k, $optional, true) && !array_key_exists($k, $c)) {
         continue;
@@ -67,6 +67,15 @@ check(is_string($c['operator'] ?? null), "config.php: 'operator' must be a strin
 check(($c['home_url'] ?? '') === '' || $https($c['home_url']), "config.php: 'home_url' must be an https address, or empty");
 check($https($c['public_url'] ?? null), "config.php: 'public_url' must be the https address of the looking glass");
 check(($c['project_url'] ?? '') === '' || $https($c['project_url']), "config.php: 'project_url' must be an https address, or empty");
+// RPKI: your own validator, the public one, or none
+check(($c['rpki_api'] ?? null) === '' || $https($c['rpki_api'] ?? null), "config.php: 'rpki_api' must be the https address of your RPKI validator, or empty");
+if (array_key_exists('rpki_public', $c)) {
+    $p = $c['rpki_public'];
+    check(is_array($p) && is_string($p['url'] ?? null) && ($p['url'] === '' || $https($p['url'])), "config.php: 'rpki_public' must have 'url', an https address or empty");
+    foreach (['timeout', 'budget'] as $k) {
+        check(!is_array($p) || !isset($p[$k]) || is_int($p[$k]) || is_float($p[$k]), "config.php: '$k' in 'rpki_public' must be a number of seconds");
+    }
+}
 check(($c['contact'] ?? '') === '' || filter_var($c['contact'], FILTER_VALIDATE_EMAIL) !== false, "config.php: 'contact' must be an e-mail address, or empty");
 check(in_array($c['timezone'] ?? '', DateTimeZone::listIdentifiers(), true), "config.php: 'timezone' is not a known time zone (without one, dates are in UTC)");
 foreach (($c['texts'] ?? []) as $k => $t) {
@@ -188,6 +197,11 @@ if (lg_asn() === $fixture['asn']) {
 }
 
 echo lg_as() . ', ' . count($rids) . ' router' . (count($rids) === 1 ? '' : 's') . ': ' . implode(', ', $rids) . "\n";
+echo 'RPKI: ' . match (lg_rpki_source()['kind']) {
+    'own'    => 'your validator at ' . lg_rpki_source()['url'],
+    'public' => 'the public Cloudflare validator (prefixes and origin AS numbers of the answers are sent to it)',
+    default  => 'no validator: ROA and ASPA will be shown as not checked',
+} . "\n";
 exec('rm -rf ' . escapeshellarg($tmp));
 echo "$n checks, $fail failed.\n";
 exit($fail === 0 ? 0 : 1);

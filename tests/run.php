@@ -251,6 +251,77 @@ check(($as[15169] ?? null) === ['GOOGLE - Google LLC', 'US'] && ($as[9][1] ?? 'x
 $ap = lg_parse_aspa_json('{"metadata":{"generatedTime":"T"},"aspas":[{"customer":"AS59715","providers":["AS6762","AS12874"]},{"customer":"x"}]}');
 check(($ap['aspas'][59715] ?? null) === [6762, 12874] && count($ap['aspas']) === 1 && $ap['generated'] === 'T', 'parser ASPA');
 check(lg_parse_aspa_json('non json') === null, 'parser ASPA: risposta rotta = null');
+
+// --- validatore pubblico (Cloudflare): risposte vere in fixtures/rpki-public, lette senza andare in rete
+$pub = fn(string $f): string => (string)file_get_contents("$fix/rpki-public/$f");
+$none = ['matched' => [], 'unmatched_as' => [], 'unmatched_length' => []];
+check(lg_parse_public_validity($pub('validity-valid.json'), '1.1.1.0/24', 13335)
+    === ['state' => 'valid', 'matched' => [['asn' => 13335, 'prefix' => '1.1.1.0/24', 'max' => 24]], 'unmatched_as' => [], 'unmatched_length' => []], 'validatore pubblico: valid, con il ROA che lo dice');
+check(lg_parse_public_validity($pub('validity-valid-v6.json'), '2001:4860::/32', 15169)
+    === ['state' => 'valid', 'matched' => [['asn' => 15169, 'prefix' => '2001:4860::/32', 'max' => 32]], 'unmatched_as' => [], 'unmatched_length' => []], 'validatore pubblico: valid IPv6');
+check(lg_parse_public_validity($pub('validity-invalid-as.json'), '8.8.8.0/24', 64511)
+    === ['state' => 'invalid', 'matched' => [], 'unmatched_as' => [['asn' => 15169, 'prefix' => '8.8.8.0/24', 'max' => 24]], 'unmatched_length' => []], 'validatore pubblico: invalid per origine diversa');
+check(lg_parse_public_validity($pub('validity-invalid-length.json'), '8.8.8.8/32', 15169)
+    === ['state' => 'invalid', 'matched' => [], 'unmatched_as' => [], 'unmatched_length' => [['asn' => 15169, 'prefix' => '8.8.8.0/24', 'max' => 24]]], 'validatore pubblico: invalid per lunghezza');
+check(lg_parse_public_validity($pub('validity-not-found.json'), '192.0.2.0/24', 64496) === ['state' => 'not-found'] + $none, 'validatore pubblico: not-found');
+// tutto ciò che non è una risposta piena vale «non verificato», mai «nessun ROA»
+check(lg_parse_public_validity($pub('validity-error.json'), '192.0.2.0/24', 64496) === null, 'validatore pubblico: errore con stato HTTP 200 = non verificato');
+foreach ([
+    'non json' => 'non json',
+    'stato sconosciuto' => '{"data":{"validation":{"state":"Maybe","covering":[]}}}',
+    'stato mancante' => '{"data":{"validation":{"covering":[]}}}',
+    'senza elenco dei ROA' => '{"data":{"validation":{"state":"NotFound"}}}',
+    'valid senza un ROA che lo dica' => '{"data":{"validation":{"state":"Valid","covering":[]}}}',
+    'not-found con un ROA che copre' => '{"data":{"validation":{"state":"NotFound","covering":[{"asn":64496,"prefix":{"prefix":"192.0.2.0/24","maxLength":24}}]}}}',
+    'ROA illeggibile' => '{"data":{"validation":{"state":"Invalid","covering":[{"asn":"x","prefix":{"prefix":"192.0.2.0/24","maxLength":24}}]}}}',
+    'prefisso del ROA con HTML' => '{"data":{"validation":{"state":"Invalid","covering":[{"asn":64511,"prefix":{"prefix":"<b>192.0.2.0/24","maxLength":24}}]}}}',
+    'errori accanto ai dati' => '{"errors":[{"message":"x"}],"data":{"validation":{"state":"NotFound","covering":[]}}}',
+] as $what => $body) {
+    check(lg_parse_public_validity($body, '192.0.2.0/24', 64496) === null, "validatore pubblico: $what = non verificato");
+}
+check(lg_parse_public_validity($pub('validity-valid.json'), '1.1.1.0/24', 64496) === null, 'validatore pubblico: uno stato che i ROA elencati non spiegano = non verificato');
+$pa = lg_parse_public_aspa($pub('aspa.json'), 1000, 1796300000);
+check($pa !== null && count($pa['aspas']) === 6 && $pa['generated'] === '', 'ASPA pubblici: sei clienti da dieci oggetti');
+check(($pa['aspas'][148100] ?? null) === [9885, 55824] && ($pa['aspas'][59182] ?? null) === [0, 9885, 55824] && ($pa['aspas'][34452] ?? null) === [41051, 214205],
+    'ASPA pubblici: i fornitori di più oggetti dello stesso cliente si sommano, in ordine');
+check(lg_parse_public_aspa($pub('aspa.json'), 10, 1796300000) === null, 'ASPA pubblici: tanti oggetti quanti il limite = elenco forse tagliato, non usato');
+check((lg_parse_public_aspa($pub('aspa.json'), 1000, 1830000000)['aspas'] ?? null) === [], 'ASPA pubblici: gli oggetti scaduti non contano');
+check(isset(lg_parse_public_aspa($pub('aspa.json'), 1000, 1810000000)['aspas'][136854]), 'ASPA pubblici: un oggetto scaduto non toglie il cliente che ne ha un altro in vigore');
+check(lg_parse_public_aspa('{"errors":[{"message":"x"}],"data":{"resource":[]}}', 1000, 1796300000) === null
+    && lg_parse_public_aspa('{"data":{"resource":[{"asn":"x","providers":[1],"state":"ADDED","validFrom":1,"validTo":9999999999}]}}', 1000, 1796300000) === null
+    && lg_parse_public_aspa('{"data":{"resource":[{"asn":64496,"providers":["<b>"],"state":"ADDED","validFrom":1,"validTo":9999999999}]}}', 1000, 1796300000) === null
+    && lg_parse_public_aspa('non json', 1000, 1796300000) === null, 'ASPA pubblici: errore o oggetto illeggibile = elenco non usato');
+// quale fonte: il validatore della rete, quello pubblico solo se scritto in configurazione, o nessuno
+$cfg0 = lg_cfg();
+$foot0 = lg_render_sources();
+check(lg_rpki_source()['kind'] === 'own' && lg_rpki_source()['url'] === 'https://rpki.as59715.net' && lg_rpki_source()['timeout'] === 1.5 && lg_rpki_name() === 'AS59715 RPKI validator',
+    'fonte RPKI: con rpki_api vale il validatore della rete, anche se rpki_public è scritto');
+check(str_contains($foot0, 'ROA and ASPA: AS59715 RPKI validator (ASPA data of 2026-12-01T15:50:31Z). '), 'fonte RPKI: piè di pagina con il validatore della rete');
+lg_cfg(['rpki_api' => ''] + $cfg0);
+check(lg_rpki_source() === ['kind' => 'public', 'url' => 'https://rpki.cloudflare.com/api/graphql', 'timeout' => 3.0, 'budget' => 6.0] && lg_rpki_name() === 'Cloudflare RPKI validator',
+    'fonte RPKI: senza rpki_api vale quello pubblico, con i suoi tempi');
+check(str_contains(lg_render_sources(), 'ROA and ASPA: Cloudflare RPKI validator (ASPA list read on ') && !str_contains(lg_render_sources(), 'AS59715 RPKI validator'),
+    'fonte RPKI: il piè di pagina nomina il validatore pubblico');
+check(lg_display_command('rpki', ['prefix' => '192.0.2.0/24', 'asn' => 64501]) === 'rpki check 192.0.2.0/24 AS64501 (Cloudflare RPKI validator)'
+    && lg_rpki_unanswered() === 'The Cloudflare RPKI validator did not answer in time.', 'fonte RPKI: riga di comando e mancata risposta nominano il validatore pubblico');
+$guide = lg_page(['r' => 'sbt', 't' => 'route', 'q' => ''], null);
+check(str_contains($guide, 'RPKI data come from the public Cloudflare RPKI validator; “RPKI (router)”') && !str_contains($guide, 'come from the AS59715 validator'), 'fonte RPKI: la guida nomina il validatore pubblico');
+lg_cfg(['rpki_api' => '', 'rpki_public' => ['url' => '', 'timeout' => 9, 'budget' => 9]] + $cfg0);
+check(lg_rpki_source()['kind'] === 'none' && lg_roa_lookup('192.0.2.0/24', 64496) === null && lg_rpki_unanswered() === 'This looking glass has no RPKI validator.'
+    && str_contains(lg_render_sources(), 'ROA and ASPA: not checked, this looking glass has no RPKI validator. '), 'fonte RPKI: indirizzo vuoto = nessuna, ROA non verificati e detto in chiaro');
+$noKey = ['rpki_api' => ''] + $cfg0;
+unset($noKey['rpki_public']);
+lg_cfg($noKey);
+check(lg_rpki_source()['kind'] === 'none', 'fonte RPKI: senza la chiave rpki_public nessun servizio esterno viene chiamato');
+lg_cfg(['rpki_api' => '', 'rpki_public' => ['url' => 'https://rpki.example.net/q', 'timeout' => 0.01, 'budget' => 'x']] + $cfg0);
+check(lg_rpki_source() === ['kind' => 'public', 'url' => 'https://rpki.example.net/q', 'timeout' => 0.5, 'budget' => 6.0], 'fonte RPKI: tempi troppo brevi o non numerici corretti');
+check(lg_http_ua() === 'AS59715-looking-glass/1.0 (+https://lg.as59715.net/)', 'User-Agent: quello della configurazione');
+lg_cfg(['http_ua' => " \r\n"] + $cfg0);
+check(lg_http_ua() === 'AS59715-looking-glass (+https://lg.as59715.net/)', 'User-Agent: senza valore, numero di AS e indirizzo pubblico');
+lg_cfg(['http_ua' => "lg\r\nX-Injected: 1"] + $cfg0);
+check(lg_http_ua() === 'lgX-Injected: 1', 'User-Agent: niente ritorni a capo');
+lg_cfg($cfg0);
+check(lg_render_sources() === $foot0, 'fonte RPKI: configurazione dei test ripristinata');
 // database vero in temporaneo: import NLNOG e ricerca
 @mkdir("$tmp/vendor/nlnog/communities", 0755, true);
 file_put_contents("$tmp/vendor/nlnog/communities/as6762.txt", "6762:30,Route learnt in Europe\n6762:2xx,Two hundreds\n");

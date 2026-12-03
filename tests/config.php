@@ -66,6 +66,13 @@ return [
 
     'data_db'        => $base . '/data/lg.sqlite',
     'rpki_api'       => 'https://rpki.as59715.net',
+    // Senza un validatore proprio ('rpki_api' vuoto) si può usare quello pubblico di Cloudflare: l'indirizzo qui
+    // sotto è l'interfaccia del suo portale rpki.cloudflare.com, che non ha documentazione né garanzie pubblicate.
+    // Il server (non il visitatore) gli manda prefisso e AS di origine di ogni validità chiesta, e ogni quarto
+    // d'ora ne legge l'elenco ASPA. È più lento di un validatore in casa: 'timeout' e 'budget' prendono qui il
+    // posto di 'rpki_timeout' ed 'enrich_budget'. Finché 'rpki_api' ha un valore questa chiave non è usata;
+    // 'url' vuoto, o la chiave assente, e senza 'rpki_api' ROA e ASPA restano «not checked».
+    'rpki_public'    => ['url' => 'https://rpki.cloudflare.com/api/graphql', 'timeout' => 3.0, 'budget' => 6.0],
     'rpki_timeout'   => 1.5,
     'enrich_budget'  => 2.5,
     'enrich_ttl'     => 900,
