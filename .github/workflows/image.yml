@@ -3,7 +3,8 @@ name: image
 # Publishes the container image of a release on the GitHub Container Registry:
 #   ghcr.io/antonio-prado/ultimate-looking-glass:<version>, :<major.minor> and :latest
 # for amd64 and arm64. Each architecture is built on a runner of its own, tested with tests/container/run.sh,
-# and pushed only if the test passes.
+# and pushed only if the test passes. When the repository variable DOCKERHUB_USERNAME is set, the same image
+# is then copied to Docker Hub as <that user>/ultimate-looking-glass (secret DOCKERHUB_TOKEN).
 
 on:
   release:
@@ -17,6 +18,10 @@ on:
         description: "Also move the tag latest to this release"
         type: boolean
         default: true
+      dockerhub_only:
+        description: "Only copy the image already published for this tag to Docker Hub"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -27,6 +32,7 @@ env:
 
 jobs:
   build:
+    if: ${{ !inputs.dockerhub_only }}
     strategy:
       matrix:
         include:
@@ -92,3 +98,30 @@ jobs:
           if [ "$LATEST" = true ]; then set -- "$@" -t "$IMAGE:latest"; fi
           docker buildx imagetools create "$@" "$IMAGE:$V-amd64" "$IMAGE:$V-arm64"
           docker buildx imagetools inspect "$IMAGE:$V"
+
+  dockerhub:
+    needs: manifest
+    if: ${{ always() && vars.DOCKERHUB_USERNAME != '' && (needs.manifest.result == 'success' || inputs.dockerhub_only) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: The same image on Docker Hub
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKERHUB_USERNAME: ${{ vars.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+          LATEST: ${{ github.event_name == 'release' || inputs.latest }}
+        run: |
+          echo "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'
+          echo "$DOCKERHUB_USERNAME" | grep -Eq '^[a-z0-9]{4,30}$'
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          echo "$DOCKERHUB_TOKEN" | docker login docker.io -u "$DOCKERHUB_USERNAME" --password-stdin
+          V="${TAG#v}"
+          HUB="docker.io/$DOCKERHUB_USERNAME/ultimate-looking-glass"
+          set -- -t "$HUB:$V" -t "$HUB:${V%.*}"
+          if [ "$LATEST" = true ]; then set -- "$@" -t "$HUB:latest"; fi
+          docker buildx imagetools create "$@" "$IMAGE:$V"
+          docker buildx imagetools inspect "$HUB:$V"
