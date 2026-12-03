@@ -108,7 +108,8 @@ foreach (['AS64496' => 64496, '64511' => 64511, 'as65536' => 65536, '65551' => 6
 foreach (['23456', '64512', '65535', '65552', '4200000000'] as $in) {
     check(lg_parse_asn_input($in) === ($in === '65552' ? ['kind' => 'asn', 'asn' => 65552] : 'Private and reserved AS numbers are not allowed.'), 'AS non di documentazione: ' . $in);
 }
-check(str_contains((string)file_get_contents(__DIR__ . '/../app/commands.php'), 'Only addresses routable on the Internet and public AS numbers are accepted.'), 'guida: la riga dei limiti dice routable');
+check(str_contains((string)file_get_contents(__DIR__ . '/../app/commands.php'), 'Only addresses routable on the Internet and public AS numbers are accepted. Host names are resolved by the looking glass to the first routable address of the chosen IP version.')
+    && !preg_match('~public (IPv[46] )?address~', (string)file_get_contents(__DIR__ . '/../app/commands.php') . (string)file_get_contents(__DIR__ . '/../app/lg.php')), 'testi: gli indirizzi sono instradabili, pubblici sono solo gli AS');
 check(lg_parse_rpki_input('192.0.2.0/24 AS64496') === $docMsg('192.0.2.0/24', 'prefix') && str_starts_with((string)lg_parse_rpki_input('AS64496 8.8.8.0/24'), 'AS64496 is reserved for documentation')
     && lg_parse_host_or_ip('2001:db8::1', true, 6) === $docMsg('2001:db8::1', 'address'), 'documentazione: rpki e ping');
 

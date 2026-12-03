@@ -240,7 +240,7 @@ browser → reverse proxy → nginx → PHP-FPM pool (site user)
         → ssh (one persistent connection per router) → router, restricted user "lg"
 ```
 
-- **Fixed commands.** `app/lg.php` validates the input (public addresses only, canonical form) and the
+- **Fixed commands.** `app/lg.php` validates the input (only addresses routable on the Internet, canonical form) and the
   router's driver builds one of a fixed set of commands, checking again every value it puts in them. Host
   names are resolved by the page; the runner receives only an address.
 - **The web process cannot read the SSH key.** The key belongs to a separate system user, `lgssh`. The site

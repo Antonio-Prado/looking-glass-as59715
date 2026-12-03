@@ -82,7 +82,7 @@ Ping and traceroute are shown as the router prints them.
     'age'      => '1w2d 03:04:05',  // or null
     'comms'    => ['6762:30'],      // communities, as text
     'peer_as'  => 6762,             // neighbor AS, or null
-    'nexthop'  => '192.0.2.1',      // BGP next hop, or null; shown only for external neighbors with a public address
+    'nexthop'  => '192.0.2.1',      // BGP next hop, or null; shown only for external neighbors with a routable address
     'peer'     => '192.0.2.1',      // address of the neighbor, or null; never shown
     'flags'    => [],               // other markers of the system, as text
 ]]]]
@@ -125,7 +125,7 @@ the network itself.
 ## Rules for a driver
 
 1. **Check again everything you put in a command.** The common validation guarantees the alphabet of a
-   value: a canonical public address, a number, an expression made of digits, spaces and
+   value: a canonical routable address, a number, an expression made of digits, spaces and
    `^ $ . * + ? ( ) [ ] | -`. It does not know how your system reads those characters or how it quotes
    an argument. The Junos driver repeats the checks before building each command; do the same, and throw
    an exception rather than send something you are not sure of. The runner refuses any command that is

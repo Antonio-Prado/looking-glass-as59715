@@ -116,7 +116,7 @@ assumes a number.
 - **`place`** (required) is the name of the place, shown as the name of the choice.
 - **`driver`** names the file in `app/drivers/` for the router's operating system. Without it, `junos`.
   Routers of different systems can be mixed, each with its driver (`docs/drivers.md`).
-- **`source4`** is the public IPv4 address that ping and traceroute leave from. Without it the router
+- **`source4`** is the routable IPv4 address that ping and traceroute leave from. Without it the router
   chooses the address itself.
 - **`lon`** and **`lat`** place the router on the path map of `bgp detail`. Without them that router shows
   no map.

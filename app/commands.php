@@ -122,7 +122,7 @@ function lg_parse_host_or_ip(string $raw, bool $resolve, int $ver = 4): array|st
             return $p + ['host' => $name];
         }
     }
-    return $ips ? "The host name has no public IPv$ver address."
+    return $ips ? "The host name has no IPv$ver address routable on the Internet."
         : "The host name has no IPv$ver address" . ($ver === 4 ? ' (try IPv6).' : ' (try IPv4).');
 }
 
@@ -525,12 +525,12 @@ function lg_render_guide(bool $open): string
         . '<li><strong>Loss in mtr</strong> at an intermediate hop is often ICMP rate limiting on that router, not real loss, when the following hops show none.</li>'
         . '<li><strong>Permanent link</strong>: every result has a link you can share. It shows the result exactly as it was measured, with a button to run the query again; saved results are kept for ' . (int)$c['snapshot_days'] . ' days.</li></ul>'
         . '<h3>Limits</h3><ul>'
-        . '<li>Only addresses routable on the Internet and public AS numbers are accepted. Host names are resolved by the looking glass to the first public address of the chosen IP version.</li>'
+        . '<li>Only addresses routable on the Internet and public AS numbers are accepted. Host names are resolved by the looking glass to the first routable address of the chosen IP version.</li>'
         . '<li>Up to ' . (int)$cpm . ' queries per minute and ' . (int)$cph . ' per hour from each address; AS path searches, which scan the whole routing table, up to '
         . (int)$hpm . ' per minute and ' . (int)$hph . ' per hour, showing at most ' . LG_AS_PATH_MAX_ROWS . ' paths.</li>'
         . '<li>Each router answers one query at a time, so you may have to wait a few seconds; the same query to the same router within '
         . (int)$c['cache_ttl'] . ' seconds is answered from the cache. Traceroute and mtr stop after ' . (int)$c['timeout_trace'] . ' seconds.</li>'
-        . '<li>IPv4 ping, traceroute and mtr are sent from a fixed public address of the router; options such as count, size or source cannot be changed.</li>'
+        . '<li>IPv4 ping, traceroute and mtr are sent from a fixed address of the router; options such as count, size or source cannot be changed.</li>'
         . '<li>Queries are for people. Automated clients (robots, crawlers and scripts, recognised by their User-Agent) '
         . 'can read this page and saved results but cannot run queries. AI crawlers, assistants and agents are refused altogether. '
         . 'See <code>/robots.txt</code>.</li>'
