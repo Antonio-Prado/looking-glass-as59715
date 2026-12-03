@@ -18,12 +18,14 @@ tests that read them, and a note of the system and release it was tried on.
 1. Open an issue first if the change is more than a small fix, so that we can agree on it before you
    write it.
 2. Keep the change small and explain why it is needed.
-3. Run the three test suites; they need PHP 8.5 and neither routers nor network:
+3. Run the test suites; they need PHP 8.5 and neither routers nor network:
 
    ```
    php tests/run.php
    php tests/xss.php
    php tests/driver.php
+   php tests/identity.php
+   php tests/install.php
    ```
 
    A change to the page or to the style sheet must also pass the accessibility check (`tests/a11y.py`,
@@ -41,6 +43,9 @@ tests that read them, and a note of the system and release it was tried on.
   visitor text to a router will not be accepted.
 - What is specific to a network operating system goes in its driver (`app/drivers/`), not in the common
   code.
+- What is specific to a network goes in `app/config.php` or `app/about.php`, not in the code: no AS number,
+  operator, router or place name in `app/`. `tests/identity.php` runs the code with another network and
+  fails when one is left. A new key in `app/config.php` goes in `tests/config.php` too.
 - Do not put real internal addresses, keys or visitor addresses in fixtures, tests or examples. Use the
   documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`).
 

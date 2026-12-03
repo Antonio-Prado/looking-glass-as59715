@@ -1,4 +1,5 @@
-# Looking glass AS59715: SSH verso i due router con l'utente limitato "lg".
+# Looking glass: SSH verso i router con l'utente limitato "lg".
+# I nomi dopo Host sono i valori di 'host' in 'routers' di app/config.php (qui quelli dell'esempio).
 # Usato solo dall'utente lgssh (runner). Una connessione persistente per router:
 # i router limitano numero e frequenza delle connessioni SSH, per tutti.
 Host edge-01-sbt
@@ -8,16 +9,16 @@ Host edge-01-ap
 Host *
     Port 22                 # esempio: la porta SSH dei router
     User lg
-    IdentityFile /mnt/www/sites/lg.as59715.net/ssh/id_ed25519
+    IdentityFile @LG_DIR@/ssh/id_ed25519
     IdentitiesOnly yes
-    UserKnownHostsFile /mnt/www/sites/lg.as59715.net/ssh/known_hosts
+    UserKnownHostsFile @LG_DIR@/ssh/known_hosts
     GlobalKnownHostsFile /dev/null
     StrictHostKeyChecking yes
     UpdateHostKeys no
     BatchMode yes
     RequestTTY no
     ConnectTimeout 10
-    ControlPath /mnt/www/sites/lg.as59715.net/run/cm-%n
+    ControlPath @LG_DIR@/run/cm-%n
     ServerAliveInterval 30
     ServerAliveCountMax 3
     LogLevel ERROR

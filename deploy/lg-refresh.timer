@@ -1,5 +1,5 @@
 [Unit]
-Description=Looking glass AS59715: aggiornamento dei dati ogni 15 minuti
+Description=Looking glass: aggiornamento dei dati ogni 15 minuti
 
 [Timer]
 OnCalendar=*:00/15

@@ -105,8 +105,8 @@ function lg_snap_url(string $id): string
 function lg_snap_when_where(array $s): string
 {
     $router = lg_cfg()['routers'][$s['router']] ?? null;
-    return date('Y-m-d H:i:s T', (int)$s['t']) . ' ' . ($s['command'] === 'rpki' ? 'with the AS59715 RPKI validator'
-        : 'from ' . ($router ? $router['host'] . ' (' . $router['place'] . ')' : 'AS59715'));
+    return date('Y-m-d H:i:s T', (int)$s['t']) . ' ' . ($s['command'] === 'rpki' ? 'with the ' . lg_as() . ' RPKI validator'
+        : 'from ' . ($router ? $router['host'] . ' (' . $router['place'] . ')' : lg_as()));
 }
 
 /** Riquadro con l'indirizzo permanente (il bottone Copy lo attiva lg.js). */

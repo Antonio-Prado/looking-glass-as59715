@@ -127,7 +127,7 @@ function lg_render_asn_uncached(int $asn): string
 function lg_render_aspath(string $aspath): string
 {
     if ($aspath === '' || $aspath === 'I') {
-        return '<span class="aspath">' . lg_render_asn(59715) . ' <span class="muted">(internal)</span></span>';
+        return '<span class="aspath">' . lg_render_asn(lg_asn()) . ' <span class="muted">(internal)</span></span>';
     }
     $out = [];
     $toks = preg_split('/\s+/', trim($aspath)) ?: [];
@@ -182,7 +182,7 @@ function lg_render_roa(string $prefix, array $e): string
     }
     $r = (lg_enrich()['roa'])($prefix, $origin);
     if ($r === null) {
-        return lg_tip('<span class="pill nc">not checked</span>', ['The AS59715 RPKI validator did not answer in time: ROA not checked.'], 'roa');
+        return lg_tip('<span class="pill nc">not checked</span>', ['The ' . lg_as() . ' RPKI validator did not answer in time: ROA not checked.'], 'roa');
     }
     $all = array_merge($r['matched'], $r['unmatched_as'], $r['unmatched_length']);
     if ($r['state'] === 'valid') {
@@ -206,14 +206,14 @@ function lg_comm_describe(string $cm, array $e): string
 {
     $c = lg_cfg();
     if ($cm === $c['blackhole_community']) {
-        return 'AS59715 blackhole: traffic to this prefix is dropped by the AS59715 routers.';
+        return lg_as() . ' blackhole: traffic to this prefix is dropped by the ' . lg_as() . ' routers.';
     }
     $feed = lg_entry_feed_label($e, $cm);
     if ($feed !== null) {
-        return 'AS59715 blackhole source: ' . $feed . '.';
+        return lg_as() . ' blackhole source: ' . $feed . '.';
     }
-    if (str_starts_with($cm, '59715:')) {
-        return 'AS59715 internal community.';
+    if (str_starts_with($cm, lg_asn() . ':')) {
+        return lg_as() . ' internal community.';
     }
     if (isset(LG_WELL_KNOWN[$cm])) {
         return LG_WELL_KNOWN[$cm];
@@ -240,7 +240,7 @@ function lg_render_sources(): string
     $asn = isset($s['asn']) && ctype_digit((string)$s['asn']) ? gmdate('Y-m-d', (int)$s['asn']) : 'not available';
     $aspa = isset($s['aspa']) && $s['aspa'] !== '' ? lg_clean_text((string)$s['aspa'], 40) : 'not available';
     return '<p class="small muted">AS names and registration countries: RIPE NCC asn.txt (' . h($asn) . '). '
-        . 'ROA and ASPA: AS59715 RPKI validator (ASPA data of ' . h($aspa) . '). '
-        . 'Community descriptions: AS59715, IETF well-known communities and the NLNOG community dictionary (ISC licence). '
+        . 'ROA and ASPA: ' . lg_as() . ' RPKI validator (ASPA data of ' . h($aspa) . '). '
+        . 'Community descriptions: ' . lg_as() . ', IETF well-known communities and the NLNOG community dictionary (ISC licence). '
         . 'Flags: flag-icons (MIT licence).</p>';
 }

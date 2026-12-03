@@ -84,7 +84,7 @@ function lg_map_xy(float $lon, float $lat): array
 function lg_map_place(array $e): ?array
 {
     $peer = $e['peer_as'] ?? null;
-    if (empty($e['active']) || !empty($e['discard']) || !is_int($peer) || $peer === 59715) {
+    if (empty($e['active']) || !empty($e['discard']) || !is_int($peer) || $peer === lg_asn()) {
         return null;
     }
     $found = [];
@@ -157,7 +157,7 @@ function lg_render_pathmap(array $e, array $router): string
     }
     return $s . '</svg><ol>'
         . '<li><strong>' . h($router['host']) . '</strong>, ' . h($router['place']) . ': the router you queried. '
-        . 'This route leaves AS59715 here, towards ' . $asn . '.</li>'
+        . 'This route leaves ' . lg_as() . ' here, towards ' . $asn . '.</li>'
         . '<li>' . $asn . ' reports that it learnt this route in <strong>' . h($pl['name']) . '</strong> '
         . '<span class="muted">(community ' . h($pl['comm']) . ')</span>.</li>'
         . '</ol></figure>';

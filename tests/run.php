@@ -7,6 +7,7 @@ $tmp = sys_get_temp_dir() . '/lgtest-' . bin2hex(random_bytes(4));
 mkdir($tmp . '/var', 0700, true);
 putenv('LG_BASE=' . $tmp);
 require __DIR__ . '/../app/lg.php';
+lg_cfg(require __DIR__ . '/config.php');   // la rete dei fixture, non app/config.php
 date_default_timezone_set('Europe/Rome');
 
 // Release e commit dichiarati da chi installa: così tutte le pagine prodotte qui (e lette dalla verifica di
@@ -21,6 +22,7 @@ $_SERVER['REMOTE_ADDR'] = TEST_ADDR;
 $fix = $argv[1] ?? __DIR__ . '/../fixtures';
 $outDir = $argv[2] ?? $tmp . '/html';
 @mkdir($outDir, 0755, true);
+copy(__DIR__ . '/assets/logo-test.png', $outDir . '/logo-test.png');   // il logo delle pagine prodotte qui
 
 // Bandiere disponibili nella base temporanea (solo quelle usate dai test)
 @mkdir($tmp . '/public_html/flags', 0755, true);
@@ -499,8 +501,8 @@ $_GET = [];
 check(lg_parse_host_or_ip('2001:4860:4860::8888', true, 4)['af'] === 6, 'un indirizzo IPv6 vale anche con la scelta IPv4');
 check(lg_parse_host_or_ip('dns.google', false, 6) === 'Invalid IP address or host name.', 'runner: niente nomi host anche in IPv6');
 
-// --- logo SBTAP
-check(str_contains(lg_page(['r' => 'sbt', 't' => 'detail', 'q' => ''], null), '<img src="/logo-sbtap.png" alt="SBTAP – AS59715"'), 'logo SBTAP nell\'intestazione');
+// --- logo dell'operatore
+check(str_contains(lg_page(['r' => 'sbt', 't' => 'detail', 'q' => ''], null), '<a class="logo" href="https://as59715.net/" title="SBTAP – AS59715"><img src="/logo-test.png" alt="SBTAP – AS59715" width="52" height="52"></a>'), 'logo dell\'operatore nell\'intestazione, con il collegamento al suo sito');
 
 // --- pagina vuota: titolo e «New query»
 $home = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
@@ -740,7 +742,7 @@ $home = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
 check(preg_match_all('~<td class="ex">.*?</td>~s', $home, $mm) === 8 && !preg_match('~<a href="[^"]*"><code>~', implode('', $mm[0])) && substr_count($home, 'rel="nofollow"') === 16, 'esempi della guida con rel="nofollow"');
 check(str_contains($home, 'Automated clients (robots, crawlers and scripts, recognised by their User-Agent)') && str_contains($home, 'AI crawlers, assistants and agents are refused altogether.'), 'guida: limite per i client automatici e per le AI');
 $rb = (string)file_get_contents(__DIR__ . '/../public_html/robots.txt');
-check((bool)preg_match('~\nUser-agent: \*\nAllow: /\$\nAllow: /\?id=\nAllow: /logo-sbtap\.png\nDisallow: /\n$~D', $rb), 'robots.txt: per tutti la pagina iniziale, i risultati salvati e il logo delle anteprime');
+check((bool)preg_match('~\nUser-agent: \*\nAllow: /\$\nAllow: /\?id=\n(?:Allow: /[A-Za-z0-9._-]+\n)?Disallow: /\n$~D', $rb), 'robots.txt: per tutti la pagina iniziale, i risultati salvati e il logo delle anteprime');
 // --- metadati del <head>: autore, descrizione, Open Graph
 $metaOf = function (string $page): array {
     $doc = Dom\HTMLDocument::createFromString($page, LIBXML_NOERROR);
@@ -752,11 +754,11 @@ $metaOf = function (string $page): array {
 };
 $mh = $metaOf($home);
 check(($mh['author'] ?? null) === 'Antonio Prado', 'metadati: autore');
-check(($mh['description'] ?? null) === LG_DESCRIPTION && ($mh['og:description'] ?? null) === LG_DESCRIPTION, 'metadati: descrizione della pagina iniziale');
+check(($mh['description'] ?? null) === lg_description() && ($mh['og:description'] ?? null) === lg_description(), 'metadati: descrizione della pagina iniziale');
 check(($mh['og:title'] ?? null) === 'Looking glass AS59715' && ($mh['og:url'] ?? null) === 'https://lg.as59715.net/' && ($mh['og:type'] ?? null) === 'website'
-    && ($mh['og:image'] ?? null) === 'https://lg.as59715.net/logo-sbtap.png' && ($mh['og:image:width'] ?? null) === '60' && ($mh['twitter:card'] ?? null) === 'summary'
+    && ($mh['og:image'] ?? null) === 'https://lg.as59715.net/logo-test.png' && ($mh['og:image:width'] ?? null) === '60' && ($mh['twitter:card'] ?? null) === 'summary'
     && !isset($mh['robots']), 'metadati: Open Graph della pagina iniziale, senza noindex');
-check(is_file(dirname(__DIR__) . '/public_html/logo-sbtap.png') && getimagesize(dirname(__DIR__) . '/public_html/logo-sbtap.png')[0] === 60, 'metadati: il logo dichiarato esiste ed è 60x60');
+check(($mh['og:image:height'] ?? null) === '60' && ($mh['og:image:alt'] ?? null) === 'SBTAP – AS59715' && getimagesize(__DIR__ . '/assets/logo-test.png')[0] === 60, 'metadati: misure e testo del logo');
 $ms = $metaOf($saved);
 check(($ms['og:url'] ?? null) === lg_snap_url((string)$sid) && ($ms['robots'] ?? null) === 'noindex' && ($ms['author'] ?? null) === 'Antonio Prado', 'metadati: il risultato salvato dichiara il suo indirizzo permanente');
 check((bool)preg_match('~^Saved result: bgp detail route 8\.8\.8\.8, measured on \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ from \S+ \(.+\)\.$~', (string)($ms['description'] ?? '')) && ($ms['og:description'] ?? null) === ($ms['description'] ?? ''),
@@ -771,7 +773,7 @@ check(str_contains((string)($me['description'] ?? ''), $evil) && str_contains((s
     && $de->querySelectorAll('script:not([src="/lg.js?v=3"])')->length === 0 && $de->head->querySelectorAll('meta')->length === count($me) + 1, 'metadati: un argomento ostile resta testo nei metadati');
 $live = lg_page(['r' => 'sbt', 't' => 'ping', 'q' => '8.8.8.8', 'v' => '4'], ['error' => 'x', 'status' => 400, 'type' => 'ping']);
 $ml = $metaOf($live);
-check(($ml['og:url'] ?? null) === 'https://lg.as59715.net/' && ($ml['description'] ?? null) === LG_DESCRIPTION && ($ml['robots'] ?? null) === 'noindex', 'metadati: una pagina senza indirizzo permanente descrive il sito');
+check(($ml['og:url'] ?? null) === 'https://lg.as59715.net/' && ($ml['description'] ?? null) === lg_description() && ($ml['robots'] ?? null) === 'noindex', 'metadati: una pagina senza indirizzo permanente descrive il sito');
 check(substr_count($rb, "\nUser-agent: ") === 210 && str_contains($rb, "\nUser-agent: GPTBot\n") && str_contains($rb, "\nUser-agent: ClaudeBot\n") && str_contains($rb, "\nUser-agent: ChatGPT-User\n")
     && (bool)preg_match('~\nUser-agent: ZanistaBot\nDisallow: /\n~', $rb) && substr_count($rb, "\nDisallow: /\n") === 2 && !str_contains($rb, "\r"), 'robots.txt: 209 nomi AI con Disallow: / e il gruppo generale');
 // --- AI escluse del tutto: l'elenco dell'applicazione e il gruppo AI di robots.txt dicono la stessa cosa

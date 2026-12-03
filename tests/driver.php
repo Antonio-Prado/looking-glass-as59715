@@ -12,6 +12,7 @@ mkdir($tmp . '/var', 0700, true);
 mkdir($tmp . '/run', 0700, true);
 putenv('LG_BASE=' . $tmp);
 require __DIR__ . '/../app/lg.php';
+lg_cfg(require __DIR__ . '/config.php');   // la rete dei fixture, non app/config.php
 date_default_timezone_set('Europe/Rome');
 ini_set('error_log', '/dev/null');
 lg_enrich([

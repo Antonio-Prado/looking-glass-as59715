@@ -22,10 +22,63 @@ require_once __DIR__ . '/enrich.php';
 require_once __DIR__ . '/snapshots.php';
 require_once __DIR__ . '/map.php';
 
-function lg_cfg(): array
+/** Configurazione (app/config.php). Con $set, nei test, se ne usa un'altra senza toccare il file. */
+function lg_cfg(?array $set = null): array
 {
     static $c = null;
+    if ($set !== null) {
+        $c = $set;
+    }
     return $c ??= require __DIR__ . '/config.php';
+}
+
+/**
+ * Numero di AS della rete ('asn' in config.php): riconosce i vicini interni e le community proprie,
+ * e compare nei testi della pagina. Non ha un valore di ripiego: senza, il looking glass non parte.
+ */
+function lg_asn(): int
+{
+    $n = lg_cfg()['asn'] ?? null;
+    if (!is_int($n) || $n < 1 || $n > 4294967295) {
+        throw new RuntimeException('config.php: asn mancante o non valido');
+    }
+    return $n;
+}
+
+/** «AS<numero>», come la rete è chiamata nei testi. */
+function lg_as(): string
+{
+    return 'AS' . lg_asn();
+}
+
+/** Nome breve dell'operatore ('operator' in config.php; può mancare). Testo semplice: chi lo usa passa da h(). */
+function lg_operator(): string
+{
+    $o = lg_cfg()['operator'] ?? '';
+    return is_string($o) ? $o : '';
+}
+
+/** Nome con cui il sito si presenta: operatore e AS, o il solo AS. */
+function lg_network_name(): string
+{
+    return (lg_operator() !== '' ? lg_operator() . ' – ' : '') . lg_as();
+}
+
+/**
+ * Frase scritta dall'operatore in config.php ('texts'), per ciò che il codice non può sapere della rete.
+ * Senza, vale la frase generica passata qui. Testo semplice: chi lo usa passa da h().
+ */
+function lg_text(string $key, string $default): string
+{
+    $t = lg_cfg()['texts'][$key] ?? null;
+    return is_string($t) && $t !== '' ? $t : $default;
+}
+
+/** Fuso orario delle date mostrate ('timezone' in config.php), UTC se manca o non è valido. */
+function lg_timezone(): string
+{
+    $tz = lg_cfg()['timezone'] ?? '';
+    return is_string($tz) && in_array($tz, DateTimeZone::listIdentifiers(), true) ? $tz : 'UTC';
 }
 
 function h(?string $s): string
@@ -204,7 +257,7 @@ function lg_ai_message(): string
 {
     $c = lg_cfg()['contact'];
     return "AI crawlers, assistants and agents are not allowed on this looking glass (see /robots.txt).\n"
-        . 'If you are a person and see this message, please write to ' . ($c !== '' ? $c : 'the AS59715 NOC') . ".\n";
+        . 'If you are a person and see this message, please write to ' . ($c !== '' ? $c : 'the ' . lg_as() . ' NOC') . ".\n";
 }
 
 // ---------------------------------------------------------------- stato su file
@@ -615,7 +668,7 @@ function lg_entry_feed_label(array $e, string $comm): ?string
 function lg_feed_label(string $comm): ?string
 {
     $c = lg_cfg();
-    if (!preg_match('/^59715:([0-9]+)$/D', $comm, $m)) {
+    if (!preg_match('/^' . lg_asn() . ':([0-9]+)$/D', $comm, $m)) {
         return null;
     }
     $n = (int)$m[1];
@@ -623,7 +676,7 @@ function lg_feed_label(string $comm): ?string
         return null;
     }
     if ($n === $c['manual_feed']) {
-        return 'added by the AS59715 NOC';
+        return 'added by the ' . lg_as() . ' NOC';
     }
     return isset($c['feeds'][$n]) ? 'feed ' . $c['feeds'][$n] : null;
 }
@@ -686,13 +739,13 @@ function lg_render_route(array $r, string $mode = 'route'): string
             }
             $isHost = str_ends_with($rt['prefix'], '/32') || str_ends_with($rt['prefix'], '/128');
             $html .= '<div class="verdict bh"><p><strong>' . h($rt['prefix']) . ' is blackholed.</strong> '
-                . 'AS59715 routers drop all traffic to '
+                . lg_as() . ' routers drop all traffic to '
                 . ($isHost ? 'this address' : 'this network') . '.</p>';
             if ($sources) {
                 $html .= '<p>Source: ' . implode(', ', array_map('h', array_values($sources))) . '.</p>';
             }
             $html .= '<p class="small">To have it removed, contact the operator of the list shown above: '
-                . 'once the entry leaves that list, it normally leaves the AS59715 blackhole '
+                . 'once the entry leaves that list, it normally leaves the ' . lg_as() . ' blackhole '
                 . 'at the next update.</p></div>';
         } elseif ($active !== null && $active['discard']) {
             $html .= '<p class="verdict none">The router discards traffic to ' . h($rt['prefix']) . '.</p>';
@@ -791,7 +844,7 @@ function lg_build_info(): array
     $when = null;
     if ($commit !== null && is_string($j['date'] ?? null) && preg_match('/^[0-9T:+Z.\-]{10,35}$/D', $j['date'])) {
         try {
-            $when = (new DateTimeImmutable($j['date']))->setTimezone(new DateTimeZone('Europe/Rome'))->format('YmdHis');
+            $when = (new DateTimeImmutable($j['date']))->setTimezone(new DateTimeZone(lg_timezone()))->format('YmdHis');
         } catch (Exception) {
             $when = null;
         }
@@ -806,7 +859,7 @@ const LG_ABOUT = ['privacy', 'accessibility'];
 function lg_about(array $get): ?string
 {
     $a = $get['about'] ?? null;
-    return is_string($a) && in_array($a, LG_ABOUT, true) ? $a : null;
+    return is_string($a) && in_array($a, LG_ABOUT, true) && isset(lg_about_sections()[$a]) ? $a : null;
 }
 
 /** Collegamento della riga: si apre in una nuova scheda, e chi usa un lettore di schermo lo sa (WCAG G201). */
@@ -825,6 +878,9 @@ function lg_build_extra(string $doi, string $addr): array
 {
     $items = [];
     foreach (LG_ABOUT as $sec) {
+        if (!isset(lg_about_sections()[$sec])) {
+            continue;   // l'operatore non ha scritto questa sezione
+        }
         $items[] = '<span class="item">' . lg_build_link('/?about=' . $sec . '#' . $sec, ucfirst($sec)) . '</span>';
     }
     if (preg_match('#^10\.[0-9]{4,9}/[A-Za-z0-9._-]{1,100}$#D', $doi)) {
@@ -879,8 +935,25 @@ function lg_cmd_name(string $t): string
     return trim((string)preg_replace('/(\s+[A-Z][A-Z_|]*)+$/', '', LG_TYPES[$t] ?? ''));
 }
 
-const LG_DESCRIPTION = 'Public looking glass of AS59715 (SBTAP): BGP routes, RPKI validation, ping, traceroute and mtr '
-    . 'from the AS59715 border routers.';
+/** Descrizione del sito nei metadati della pagina. Testo semplice: chi lo usa passa da h(). */
+function lg_description(): string
+{
+    return 'Public looking glass of ' . lg_as() . (lg_operator() !== '' ? ' (' . lg_operator() . ')' : '')
+        . ': BGP routes, RPKI validation, ping, traceroute and mtr from the ' . lg_as() . ' border routers.';
+}
+
+/** Logo dell'operatore ('logo' in config.php): [indirizzo, larghezza e altezza mostrate, larghezza e altezza del file], o null. */
+function lg_logo(): ?array
+{
+    $l = lg_cfg()['logo'] ?? null;
+    if (!is_array($l) || !is_string($l['src'] ?? null) || !preg_match('#^/[A-Za-z0-9._-]+\.(?:png|svg|jpg|webp)$#D', $l['src'])) {
+        return null;
+    }
+    $n = static fn(mixed $v, int $d): int => is_int($v) && $v > 0 && $v <= 4096 ? $v : $d;
+    $w = $n($l['width'] ?? null, 52);
+    $h = $n($l['height'] ?? null, 52);
+    return ['src' => $l['src'], 'w' => $w, 'h' => $h, 'fw' => $n($l['file_width'] ?? null, $w), 'fh' => $n($l['file_height'] ?? null, $h)];
+}
 
 /**
  * Metadati del <head> (2026-12-02): autore, descrizione e dati per le anteprime dei link (Open Graph e
@@ -892,7 +965,8 @@ function lg_head_meta(string $title, array $req, ?array $saved = null): string
 {
     $c = lg_cfg();
     $home = rtrim((string)$c['public_url'], '/') . '/';
-    $desc = LG_DESCRIPTION;
+    $desc = lg_description();
+    $logo = lg_logo();
     $url = $home;
     if ($saved !== null) {
         $desc = 'Saved result: ' . lg_cmd_name($req['t']) . ($req['q'] !== '' ? ' ' . $req['q'] : '')
@@ -904,9 +978,9 @@ function lg_head_meta(string $title, array $req, ?array $saved = null): string
         $m .= '<meta name="author" content="' . h($c['author']) . '">';
     }
     $m .= '<meta name="description" content="' . h($desc) . '">';
-    foreach (['og:type' => 'website', 'og:site_name' => 'Looking glass AS59715', 'og:title' => $title,
-              'og:description' => $desc, 'og:url' => $url, 'og:image' => $home . 'logo-sbtap.png',
-              'og:image:width' => '60', 'og:image:height' => '60', 'og:image:alt' => 'SBTAP – AS59715'] as $k => $v) {
+    foreach (['og:type' => 'website', 'og:site_name' => 'Looking glass ' . lg_as(), 'og:title' => $title,
+              'og:description' => $desc, 'og:url' => $url] + ($logo === null ? [] : ['og:image' => $home . ltrim($logo['src'], '/'),
+              'og:image:width' => (string)$logo['fw'], 'og:image:height' => (string)$logo['fh'], 'og:image:alt' => lg_network_name()]) as $k => $v) {
         $m .= '<meta property="' . $k . '" content="' . h($v) . '">';
     }
     return $m . '<meta name="twitter:card" content="summary">';
@@ -939,7 +1013,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
     }
     $robots = $shown || isset($opt['about']) ? '<meta name="robots" content="noindex">' : '';
     // titolo della scheda con la domanda (WCAG 2.4.2) e campo segnato se l'errore riguarda l'argomento (3.3.1)
-    $title = 'Looking glass AS59715';
+    $title = 'Looking glass ' . lg_as();
     if ($shown && empty($opt['missing'])) {
         $cmdName = lg_cmd_name($req['t']);
         $title = ($req['q'] !== '' ? $req['q'] . ' · ' : '') . $cmdName . (isset($opt['saved']) ? ' · saved result' : '') . ' · ' . $title;
@@ -952,14 +1026,24 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         ? ' Contact: <a href="mailto:' . h($c['contact']) . '">' . h($c['contact']) . '</a>.'
         : '';
 
+    // logo dell'operatore, con il collegamento al suo sito se config.php lo indica ('home_url')
+    $logo = lg_logo();
+    $logoHtml = '';
+    if ($logo !== null) {
+        $img = '<img src="' . h($logo['src']) . '" alt="' . h(lg_network_name()) . '" width="' . $logo['w'] . '" height="' . $logo['h'] . '">';
+        $site = (string)($c['home_url'] ?? '');
+        $logoHtml = preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $site)
+            ? '<a class="logo" href="' . h($site) . '" title="' . h(lg_network_name()) . '">' . $img . '</a>'
+            : '<span class="logo">' . $img . '</span>';
+    }
+
     return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . '</title>' . $robots . lg_head_meta($title, $req, $opt['saved'] ?? null)
         . '<link rel="stylesheet" href="/lg.css?v=15"><script src="/lg.js?v=3" defer></script></head><body><main>'
-        . '<header><a class="logo" href="https://as59715.net/" title="SBTAP – AS59715">'
-        . '<img src="/logo-sbtap.png" alt="SBTAP – AS59715" width="52" height="52"></a>'
-        . '<div><h1><a class="home" href="/" title="New query">Looking glass <span class="brand">AS59715</span></a></h1>'
-        . '<p>BGP routes, ping and traceroute from the AS59715 border routers.</p></div></header>'
+        . '<header>' . $logoHtml
+        . '<div><h1><a class="home" href="/" title="New query">Looking glass <span class="brand">' . lg_as() . '</span></a></h1>'
+        . '<p>BGP routes, ping and traceroute from the ' . lg_as() . ' border routers.</p></div></header>'
         . '<form class="lgform" method="get" action="/">'
         . '<fieldset><legend>Router</legend>' . $radios('r', $routers, $req['r']) . '</fieldset>'
         . '<fieldset><legend><label for="t">Command</label></legend><select id="t" name="t">' . $opts . '</select></fieldset>'
@@ -1027,7 +1111,7 @@ function lg_log_query(array $req, array $result, float $seconds, ?string $snap =
 
 function lg_main(): void
 {
-    date_default_timezone_set('Europe/Rome');
+    date_default_timezone_set(lg_timezone());
     header('Content-Type: text/html; charset=utf-8');
     header('Cache-Control: no-store');
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';

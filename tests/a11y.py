@@ -231,6 +231,9 @@ for key, r, err in done:
         for p in problems:
             print("  " + p)
 for m in sorted(missing):
+    if m == "/favicon.ico":   # il browser la chiede da solo: senza, la pagina è la stessa
+        print("nota: public_html/favicon.ico non c'è")
+        continue
     fail += 1
     print("FAIL: file non trovato: " + m)
 

@@ -38,6 +38,18 @@ jobs:
       - name: Driver contract
         run: php tests/driver.php
 
+      - name: The code with another network
+        run: php tests/identity.php
+
+      - name: Configuration of the installation
+        run: php tests/install.php
+
+      - name: Placeholders of the files in deploy
+        run: |
+          sh deploy/fill.sh lg.example.net lg-web /srv/lg /etc/ssl/lg.example.net "$RUNNER_TEMP/deploy"
+          if grep -rn -e '@LG_' -e 'as59715' "$RUNNER_TEMP/deploy"; then exit 1; fi
+          php -l "$RUNNER_TEMP/deploy/lg-runner"
+
   accessibility:
     runs-on: ubuntu-latest
     timeout-minutes: 15

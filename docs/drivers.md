@@ -155,8 +155,9 @@ the network itself.
 
 ## What a driver does not change
 
-The driver is about the router. Other parts of the code are about the network it was written for: the AS
-number in the page and in a few rules (which internal sessions the summary shows, the internal next hop),
-the blackhole community and the list of its feeds, the places on the path map. They are in
-`app/config.php`, `app/map.php` and in the texts of `app/lg.php` and `app/commands.php`, and need editing
-for another network whatever its routers are.
+The driver is about the router. What is about the network is in the configuration, not in the code: the AS
+number (which decides which sessions are internal and which communities are the network's own), the
+operator, the logo, the routers, the blackhole community and the list of its feeds are in `app/config.php`,
+and the operator's notes in `app/about.php`. They are set for another network whatever its routers are; see
+"Using it for your own network" in the README. The places of the path map are in `app/map.php` and are
+those declared by the communities of AS6762.

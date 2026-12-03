@@ -1,16 +1,16 @@
 [Unit]
-Description=Looking glass AS59715: aggiorna ASPA, nomi degli AS e community
+Description=Looking glass: aggiorna ASPA, nomi degli AS e community
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-User=lg.as59715.net
+User=@LG_USER@
 Group=www-data
-ExecStart=/usr/bin/php8.5 /mnt/www/sites/lg.as59715.net/app/refresh.php
+ExecStart=/usr/bin/php8.5 @LG_DIR@/app/refresh.php
 Nice=10
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict
 ProtectHome=yes
-ReadWritePaths=/mnt/www/sites/lg.as59715.net/data
+ReadWritePaths=@LG_DIR@/data

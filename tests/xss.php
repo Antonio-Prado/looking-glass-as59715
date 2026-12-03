@@ -49,7 +49,7 @@ function xss_findings(string $html, bool $fragment = true): array
         if ($name === 'meta' && $el->hasAttribute('http-equiv')) {
             $bad[] = 'meta http-equiv';
         }
-        if ($name === 'img' && !preg_match('~^/(flags/[a-z]{2}\.svg|logo-sbtap\.png)$~D', (string)$el->getAttribute('src'))) {
+        if ($name === 'img' && !preg_match('~^/(flags/[a-z]{2}\.svg|logo-test\.png)$~D', (string)$el->getAttribute('src'))) {
             $bad[] = 'immagine estranea: ' . $el->getAttribute('src');
         }
         if ($name === 'image' && $el->getAttribute('href') !== '/world-v1.svg') {
@@ -120,6 +120,7 @@ $tmp = sys_get_temp_dir() . '/lgxss-' . bin2hex(random_bytes(4));
 mkdir($tmp . '/var', 0700, true);
 putenv('LG_BASE=' . $tmp);
 require __DIR__ . '/../app/lg.php';
+lg_cfg(require __DIR__ . '/config.php');   // la rete dei fixture, non app/config.php
 date_default_timezone_set('Europe/Rome');
 @mkdir($tmp . '/public_html/flags', 0755, true);
 foreach (['it', 'us'] as $cc) {

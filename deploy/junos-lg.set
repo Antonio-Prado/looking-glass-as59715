@@ -1,4 +1,4 @@
-# Utente "lg" per il looking glass pubblico, su ENTRAMBI i router (edge-01-sbt, edge-01-ap):
+# Utente "lg" per il looking glass pubblico, su OGNI router:
 # configure exclusive, show | compare, commit check, commit confirmed 5, prove (< 4 min), commit.
 #
 # Cosa hanno mostrato cinque finestre commit confirmed del 2026-12-01:

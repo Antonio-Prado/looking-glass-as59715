@@ -1,4 +1,0 @@
-# Looking glass AS59715: il pool PHP "lg.as59715.net" può solo chiedere al runner, come lgssh.
-# Il runner ricontrolla router, tipo e indirizzo e costruisce il comando da sé.
-Defaults:lg.as59715.net !pam_session
-lg.as59715.net ALL=(lgssh) NOPASSWD: /usr/local/sbin/lg-runner

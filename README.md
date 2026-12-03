@@ -9,8 +9,12 @@ can read how the answers are produced, reuse what is useful and adapt it to thei
 
 The commands sent to a router and the reading of its answers are in one file, a driver. The Junos driver
 is included and is the one used in production; for another system you write your own, following
-`docs/drivers.md`. The rest was written for one network: installing it elsewhere means editing
-`app/config.php`, the files in `deploy/` and the texts that name AS59715.
+`docs/drivers.md`.
+
+What belongs to the network is not in the code: AS number, operator, logo, routers and the sentences
+about them are in `app/config.php`, the privacy and accessibility notes in `app/about.php`, and the files
+in `deploy/` carry placeholders for host name, user and folder. Using it for another network means editing
+those, not the code: see "Using it for your own network" below.
 
 The page is in English. Code comments and the notes in `deploy/` are in Italian.
 
@@ -129,10 +133,10 @@ No other driver is included: only Junos has been tested on real routers.
 
 | Path | Content |
 |---|---|
-| `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `driver.php` (driver contract and loader) and `drivers/` (one file per network operating system), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job), `config.php` |
+| `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `driver.php` (driver contract and loader) and `drivers/` (one file per network operating system), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job); `config.php` (the configuration: network, routers, limits) and `about.php` (the operator's privacy and accessibility notes) |
 | `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
-| `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration, Junos login class |
-| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract) and `a11y.py` (accessibility) |
+| `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder, with placeholders that `deploy/fill.sh` fills: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration; and the Junos login class |
+| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract), `identity.php` (the code with another network), `install.php` (your `app/config.php`) and `a11y.py` (accessibility); `config.php`, `about.php` and `assets/` are the configuration the tests use |
 | `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
 | `vendor/` | third-party data and licences |
 | `docs/` | the driver guide (`docs/drivers.md`) and the screenshots shown on this page |
@@ -165,25 +169,52 @@ vendor/        community dictionary and licences
 1. Create the two system users (the site user and `lgssh`) and the folders above.
 2. On each router, create the restricted user with the public key of `lgssh` (`deploy/junos-lg.set` for
    Junos).
-3. Edit `app/config.php`: routers, source addresses, limits, public URL, contact.
-4. Install `deploy/ssh_config` as `ssh/config`, `deploy/lg-runner` as `/usr/local/sbin/lg-runner`, the sudo
-   rule, the PHP-FPM pool, the nginx virtual hosts and the `lg-refresh` service and timer.
+3. Edit `app/config.php`: AS number, operator, logo, routers, source addresses, limits, public URL, contact.
+4. Fill the placeholders of the files in `deploy/` with `deploy/fill.sh`, then install `ssh_config` as
+   `ssh/config`, `lg-runner` as `/usr/local/sbin/lg-runner`, the sudo rule, the PHP-FPM pool, the nginx
+   virtual hosts and the `lg-refresh` service and timer.
 5. Run `app/refresh.php --force` once as the site user to load AS names, ASPA objects and communities.
 
 The full procedure, with owners and modes, the values written into each file and the checks to run, is in
 `deploy/README.md`.
 
+## Using it for your own network
+
+1. `app/config.php`: set `asn`, `operator`, `home_url`, `logo`, `timezone`, `texts`, `routers`, `public_url`,
+   `contact`, `author`, `project_url`, and empty or replace the keys about the blackhole service and the
+   internal sessions. The comments in the file explain each key.
+2. `app/about.php`: write your own "Accessibility" and "Privacy" sections, or leave them out.
+3. Your logo in `public_html/`, named in `logo` and in the last `Allow:` line of `public_html/robots.txt`.
+4. `sh deploy/fill.sh <host name> <site user> <site folder> <certificate folder> <output folder>` for the
+   server files.
+5. `php tests/install.php` checks the result: it names a missing key, a value of the wrong kind, a logo
+   that does not exist.
+
+The code is not edited, and the other tests keep passing: they do not read `app/config.php` but
+`tests/config.php`, the network the fixtures were captured from. `tests/identity.php` runs the code with an
+invented network (another AS number, operator, routers, logo and texts) and fails if a name of the fixture
+network appears in a page.
+
+What this does not cover: a router that is not Junos needs a driver (`docs/drivers.md`); the places of the
+path map (`app/map.php`) are those that AS6762 declares with its communities; the examples of the guide
+name well-known addresses and one path through AS6762.
+
 ## Tests
 
-All three run without routers and without network access:
+All five run without routers and without network access:
 
 ```
 php tests/run.php
 php tests/xss.php
 php tests/driver.php
+php tests/identity.php
+php tests/install.php
 ```
 
-A fourth check is about accessibility. It opens the pages that `tests/run.php` builds from the fixtures in
+The first four test the code with the configuration in `tests/`; the last one checks `app/config.php`,
+`app/about.php` and the logo of the installation.
+
+A sixth check is about accessibility. It opens the pages that `tests/run.php` builds from the fixtures in
 headless Chrome, in the light theme, in the dark theme and at 420 pixels of width, and runs axe-core on
 each one: any violation fails. What axe-core reports as "needs review" is listed and does not fail. It
 needs Python 3, Chrome and `axe.min.js` from axe-core 4.14 (MPL-2.0, not included in this repository):
@@ -193,7 +224,7 @@ php tests/run.php fixtures /tmp/lg-pages
 python3 tests/a11y.py /tmp/lg-pages /path/to/axe.min.js
 ```
 
-All four run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
+All six run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
 
 ## What differs from production
 
@@ -204,6 +235,9 @@ All four run on GitHub at every push and pull request (`.github/workflows/tests.
   neighbours, the link between the two routers) are real. The fixtures are otherwise real answers from
   the two routers.
 - The SSH client configuration in `deploy/ssh_config` carries example addresses and port.
+- The files in `deploy/` have generic names and placeholders where the production ones have the name of the
+  site, of its user and of its folder; `deploy/fill.sh` puts the values back.
+- The tests use a neutral image as logo (`tests/assets/logo-test.png`), not the logo of the operator.
 - The operations notes of the production installation are not included.
 
 ## Licence
@@ -215,7 +249,7 @@ Licensed under the European Union Public Licence, version 1.2 (EUPL-1.2): see `L
 Third-party material keeps its own licence: see `THIRD-PARTY-NOTICES.md`.
 
 The SBTAP logo (`public_html/logo-sbtap.png` and `public_html/favicon.ico`) is not covered by the licence:
-it identifies AS59715 and must be replaced in any other installation.
+it identifies AS59715 and must be replaced in any other installation (`logo` in `app/config.php`).
 
 ## Contributing and contact
 

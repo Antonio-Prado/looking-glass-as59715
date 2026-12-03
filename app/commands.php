@@ -187,9 +187,9 @@ function lg_render_summary(array $r): string
     $rows = [];
     foreach ($peers as $p) {
         $as = $p['as'];
-        $ibgp = $as === 59715 ? ($c['summary_ibgp_peers'][$p['addr']] ?? null) : null;
+        $ibgp = $as === lg_asn() ? ($c['summary_ibgp_peers'][$p['addr']] ?? null) : null;
         $label = $c['summary_labels'][$as] ?? null;
-        if ($as <= 0 || ($as === 59715 && $ibgp === null)
+        if ($as <= 0 || ($as === lg_asn() && $ibgp === null)
             || (lg_asn_reserved($as) && $label === null)
             || ($as === 112 && !in_array(112, $c['summary_show_asn'], true))) {
             continue; // altri iBGP (server blackhole), AS privati e di documentazione senza etichetta
@@ -216,8 +216,8 @@ function lg_render_summary(array $r): string
             . '<td class="num">' . $n($x['pfx'][0] ?? null) . '</td></tr>';
     }
     return $html . '</tbody></table></div>'
-        . '<p class="small muted">External BGP sessions with public AS numbers, the iBGP session between the two AS59715 border routers, '
-        . 'the AS112 service and the Team Cymru sessions. Other internal sessions and neighbor addresses are not shown.</p>';
+        // quali sessioni si vedono dipende dalla rete: la frase la scrive l'operatore ('texts' in config.php)
+        . '<p class="small muted">' . h(lg_text('summary_note', 'External BGP sessions with public AS numbers. Internal sessions and neighbor addresses are not shown.')) . '</p>';
 }
 
 function lg_terse_validation(string $v): string
@@ -278,7 +278,7 @@ function lg_render_rpki(array $r): string
     $v = $r['rpki'] ?? null;
     $head = '<p><code>' . h($t['prefix']) . '</code> originated by ' . lg_render_asn($t['asn']) . '</p>';
     if ($v === null) {
-        return $head . '<p class="verdict none"><span class="pill nc">not checked</span> The AS59715 RPKI validator did not answer in time.</p>';
+        return $head . '<p class="verdict none"><span class="pill nc">not checked</span> The ' . lg_as() . ' RPKI validator did not answer in time.</p>';
     }
     $list = function (string $title, array $vrps): string {
         if (!$vrps) {
@@ -309,18 +309,18 @@ function lg_render_detail_entry(string $prefix, array $e): string
     $nh = '—';
     if ($e['discard']) {
         $nh = 'discard';
-    } elseif ($peer !== null && $peer !== 59715 && $e['nexthop'] !== null
+    } elseif ($peer !== null && $peer !== lg_asn() && $e['nexthop'] !== null
         && filter_var($e['nexthop'], FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE) !== false) {
         $nh = '<code>' . h($e['nexthop']) . '</code>';
-    } elseif ($peer === 59715) {
-        $nh = 'AS59715 internal router';
+    } elseif ($peer === lg_asn()) {
+        $nh = lg_as() . ' internal router';
     }
     $rows = [
         'State'          => $e['active'] ? '<span class="ok">active</span>' : '<span class="muted">inactive</span>' . ($e['inactive'] ? ' <span class="small muted">(' . h($e['inactive']) . ')</span>' : ''),
         'Protocol'       => h($e['proto']) . ($e['pref'] !== null ? ' <span class="muted">preference ' . h($e['pref']) . '</span>' : ''),
         'AS path'        => lg_render_aspath($e['aspath']),
         'Origin'         => $origin,
-        'Neighbor AS'    => $peer === null ? '—' : ($peer === 59715 ? lg_render_asn(59715) . ' <span class="muted">(internal)</span>' : lg_render_asn($peer)),
+        'Neighbor AS'    => $peer === null ? '—' : ($peer === lg_asn() ? lg_render_asn(lg_asn()) . ' <span class="muted">(internal)</span>' : lg_render_asn($peer)),
         'BGP next hop'   => $nh,
         'Local pref'     => h($e['lp'] ?? '—'),
         'MED'            => h($e['med'] ?? '—'),
@@ -385,7 +385,7 @@ function lg_render_mtr(array $r): string
             if ($origin !== null) {
                 $as = lg_render_asn($origin);
             } elseif ($best !== null) {
-                $as = lg_tip('<span class="muted">—</span>', ['Reached through an internal route of AS59715 (' . $best['prefix'] . ').'], 'roa');
+                $as = lg_tip('<span class="muted">—</span>', ['Reached through an internal route of ' . lg_as() . ' (' . $best['prefix'] . ').'], 'roa');
             }
         }
         $loss = $x['loss'];
@@ -411,45 +411,37 @@ function lg_render_mtr(array $r): string
 
 /**
  * Sezioni «Accessibility» e «Privacy» della guida, a cui portano le voci della riga a piè di pagina.
- * Dicono solo ciò che il codice e le verifiche stabiliscono per QUESTA installazione (tests/a11y.py, il registro
- * delle domande, la conservazione dei risultati): cambiando una di queste cose, cambiare anche il testo.
+ * Il testo è dell'operatore: sta nel file indicato da 'about_file' in config.php (app/about.php), che
+ * restituisce una funzione fn(array $config): ['accessibility' => HTML, 'privacy' => HTML].
+ * Una sezione che manca o è vuota non compare, e nemmeno la sua voce a piè di pagina.
  */
+function lg_about_sections(): array
+{
+    static $cache = [];
+    $file = lg_cfg()['about_file'] ?? '';
+    if (!is_string($file) || $file === '' || !is_file($file)) {
+        return [];
+    }
+    if (!isset($cache[$file])) {
+        $fn = require $file;
+        $all = is_callable($fn) ? $fn(lg_cfg()) : [];
+        $cache[$file] = [];
+        foreach (['accessibility', 'privacy'] as $sec) {   // nell'ordine in cui compaiono nella guida
+            if (is_array($all) && is_string($all[$sec] ?? null) && trim($all[$sec]) !== '') {
+                $cache[$file][$sec] = $all[$sec];
+            }
+        }
+    }
+    return $cache[$file];
+}
+
 function lg_render_about(): string
 {
-    $c = lg_cfg();
-    $mail = $c['contact'] !== '' ? '<a href="mailto:' . h($c['contact']) . '">' . h($c['contact']) . '</a>' : '';
-    $logged = ($c['query_log'] ?? '') !== '';
-    return '<h3 id="accessibility">Accessibility</h3>'
-        . '<p>This looking glass is meant to be usable by everyone, including people who use a keyboard, a screen reader, magnification or a small screen. '
-        . 'The target is conformance with the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA. '
-        . 'At every change the pages are checked with the axe-core automated testing tool, in the light theme, in the dark theme and at a width of 420 pixels, '
-        . 'and it reports no violations. They have not been audited by an independent body or tested with screen-reader users, '
-        . 'so there may be gaps that an automated tool cannot find.</p><ul>'
-        . '<li><strong>Keyboard</strong>: the form, the links, the tooltips of AS numbers, communities and ROAs, and the text output of the routers '
-        . 'when it scrolls sideways can be reached with the Tab key. The focused element has a visible outline.</li>'
-        . '<li><strong>Screen readers</strong>: every form field has a label; a tooltip is read together with the element it describes; errors are announced, '
-        . 'and so is the notice that the router is answering; the title of the page names the query. Flags are decorative: the country is written in the tooltip. '
-        . 'The path map has a text description, and the list under it says the same.</li>'
-        . '<li><strong>Colour</strong>: the light and the dark theme follow your system setting. ROA and ASPA states are words as well as colours.</li>'
-        . '<li><strong>Small screens and zoom</strong>: the layout adapts to narrow screens; wide tables and the text output of the routers scroll sideways inside their own box.</li>'
-        . '<li><strong>Without JavaScript</strong>: everything works. The script only shows that a query is in progress and adds the button that copies the permanent link.</li>'
-        . '<li><strong>Motion</strong>: the only animation is the indicator shown while the router answers; it slows down if your system asks for reduced motion.</li></ul>'
-        . '<p>Known limitations: an AS path search can return a long table, tiring to read with a screen reader; the numbers on the path map are small '
-        . '(their contrast was checked by hand); the pages that the links at the bottom lead to (GitHub, RIPEstat) are not under our control. '
-        . 'If you meet a barrier, ' . ($mail !== '' ? 'write to ' . $mail . ' or ' : '') . 'open an issue in the project repository '
-        . '(“Contribute” at the bottom of the page), saying what you were trying to do and which browser and assistive technology you use.</p>'
-        . '<h3 id="privacy">Privacy</h3><ul>'
-        . ($logged ? '<li><strong>Queries</strong>: every query is logged with the address it comes from, the time, the router, the command, the argument '
-            . 'and the browser identification (User-Agent), for security and abuse prevention. The log is kept for 12 months.</li>' : '')
-        . '<li><strong>Web servers</strong>: like any web server, ours record every request (address, time, page requested, browser identification) in their access logs.</li>'
-        . '<li><strong>Limits</strong>: the address is also used to count the queries of the last hour (an IPv6 address counts as its /64).</li>'
-        . '<li><strong>Saved results</strong>: a permanent link keeps the query and its answer for ' . (int)$c['snapshot_days'] . ' days, not the address of who asked. '
-        . 'Anyone who has the link can open it.</li>'
-        . '<li><strong>Your address at the bottom of the page</strong> is the one your request came from, as the server sees it. '
-        . 'It links to RIPEstat; nothing is sent to RIPEstat, or to GitHub, unless you follow a link.</li>'
-        . '<li><strong>Nothing else</strong>: the page sets no cookies, stores nothing in your browser and loads nothing from other sites. '
-        . 'Ping and traceroute leave from the routers: the destination sees the address of the router, not yours.</li></ul>'
-        . ($mail !== '' ? '<p class="small">Questions about these data: ' . $mail . '.</p>' : '');
+    $html = '';
+    foreach (lg_about_sections() as $sec => $body) {
+        $html .= '<h3 id="' . $sec . '">' . ucfirst($sec) . '</h3>' . $body;
+    }
+    return $html;
 }
 
 /** Guida nella pagina pubblica: comandi con esempi eseguibili, lettura dei risultati, limiti. */
@@ -457,13 +449,18 @@ function lg_render_guide(bool $open): string
 {
     $c = lg_cfg();
     $d = lg_driver(); // la guida descrive la sintassi del driver generale
-    $ex = function (string $t, string $q, string $rid = 'sbt', string $v = '4'): string {
+    // gli esempi girano sui router configurati: sul primo, e uno sul secondo (se c'è) per mostrare che si può scegliere
+    $rids = array_map('strval', array_keys($c['routers']));
+    $first = $rids[0] ?? '';
+    $second = $rids[1] ?? $first;
+    $ex = function (string $t, string $q, ?string $rid = null, string $v = '4') use ($first): string {
+        $rid ??= $first;
         $url = '/?' . http_build_query(['r' => $rid, 't' => $t, 'q' => $q] + ($v === '6' ? ['v' => '6'] : []));
         return '<a href="' . h($url) . '" rel="nofollow"><code>' . h($q === '' ? 'run' : $q) . ($v === '6' ? ' (IPv6)' : '') . '</code></a>';
     };
     $cmds = [
         ['bgp summary', '—',
-         'BGP sessions with external neighbors (public AS numbers), the iBGP session between the two AS59715 border routers, the AS112 service and the Team Cymru sessions: neighbor AS, address family, state, uptime, prefixes received, accepted and active. Other internal sessions and neighbor addresses are not shown.',
+         h(lg_text('guide_summary', 'BGP sessions with external neighbors (public AS numbers): neighbor AS, address family, state, uptime, prefixes received, accepted and active. Internal sessions and neighbor addresses are not shown.')),
          $ex('summary', '')],
         ['bgp detail route', 'IPv4 or IPv6 address, or a prefix',
          'Every path of the best-matching route: state, AS path, origin, neighbor AS, BGP next hop (external neighbors only), local preference, MED, communities, RPKI state, ROA, age. An address returns the most specific route covering it; a prefix is matched exactly.',
@@ -476,13 +473,13 @@ function lg_render_guide(bool $open): string
          $ex('asn', 'AS15169')],
         ['ping', 'address or host name',
          'Five ICMP echo requests from the router.',
-         $ex('ping', '8.8.8.8') . ' ' . $ex('ping', '2001:4860:4860::8888') . ' ' . $ex('ping', 'dns.google') . ' ' . $ex('ping', 'dns.google', 'sbt', '6')],
+         $ex('ping', '8.8.8.8') . ' ' . $ex('ping', '2001:4860:4860::8888') . ' ' . $ex('ping', 'dns.google') . ' ' . $ex('ping', 'dns.google', $first, '6')],
         ['udp traceroute', 'address or host name',
          'Classic traceroute with UDP probes, up to 20 hops, three probes per hop, with the AS of each hop.',
          $ex('trace', 'one.one.one.one') . ' ' . $ex('trace', '2606:4700:4700::1111')],
         ['icmp traceroute (mtr)', 'address or host name',
          'Ten rounds of ICMP echo requests to every hop: loss, last, average, best and worst round-trip time, with the AS of each hop. Reaches hosts that ignore UDP probes.',
-         $ex('mtr', 'one.one.one.one') . ' ' . $ex('mtr', 'one.one.one.one', 'ap', '6')],
+         $ex('mtr', 'one.one.one.one') . ' ' . $ex('mtr', 'one.one.one.one', $second, '6')],
         ['rpki check', 'prefix and origin AS',
          'RPKI route origin validation of any prefix and origin, including announcements not in the routing table, with the ROAs that decide the result.',
          $ex('rpki', '8.8.8.0/24 AS15169') . ' ' . $ex('rpki', '2001:4860::/32 AS15169')],
@@ -492,12 +489,14 @@ function lg_render_guide(bool $open): string
         $rows .= '<tr><td><strong>' . h($name) . '</strong></td><td>' . h($arg) . '</td><td>' . $what . '</td><td class="ex">' . $example . '</td></tr>';
     }
     [$cpm, $cph] = [$c['client_limits'][60] ?? 0, $c['client_limits'][3600] ?? 0];
+    // in che cosa differiscono i router lo sa l'operatore ('texts' in config.php): senza, nessuna frase
+    $routersNote = lg_text('guide_routers', '');
     [$hpm, $hph] = [$c['heavy_limits'][60] ?? 0, $c['heavy_limits'][3600] ?? 0];
-    $contact = $c['contact'] !== '' ? ' Questions and removal requests for entries added by the AS59715 NOC: <a href="mailto:' . h($c['contact']) . '">' . h($c['contact']) . '</a>.' : '';
+    $contact = $c['contact'] !== '' ? ' Questions and removal requests for entries added by the ' . lg_as() . ' NOC: <a href="mailto:' . h($c['contact']) . '">' . h($c['contact']) . '</a>.' : '';
 
     return '<details class="guide"' . ($open ? ' open' : '') . '><summary><h2>How to use this looking glass</h2></summary>'
         . '<p>Choose a router, a command and, if the command needs one, an argument. Every answer reflects what the chosen router sees: '
-        . 'San Benedetto del Tronto and Ascoli Piceno reach the Internet through different upstreams, so their paths can differ. '
+        . ($routersNote !== '' ? h($routersNote) . ' ' : '')
         . 'All commands work with both IPv4 and IPv6. For ping, traceroute and mtr with a host name, choose the IP version to use. '
         . 'The examples below run the command directly.</p>'
         . '<div class="tw"><table class="cmds"><thead><tr><th>Command</th><th>Argument</th><th>What it shows</th><th>Examples</th></tr></thead><tbody>'
@@ -508,11 +507,13 @@ function lg_render_guide(bool $open): string
         . '<span class="pill no">ASPA</span> it has not, <span class="pill nc">ASPA?</span> the RPKI data could not be checked.</li>'
         . '<li><strong>ROA</strong>: <span class="pill ok">valid</span> a ROA covers the prefix and authorizes its origin AS, '
         . '<span class="pill bad">invalid</span> ROAs cover it but authorize another origin or a shorter prefix, <span class="pill nr">no ROA</span> no ROA covers it. '
-        . 'RPKI data come from the AS59715 validator; “RPKI (router)”, and the RPKI column of AS path searches, is the state the router itself computed from the AS59715 validators.</li>'
+        . 'RPKI data come from the ' . lg_as() . ' validator; “RPKI (router)”, and the RPKI column of AS path searches, is the state the router itself computed from the ' . lg_as() . ' validators.</li>'
         . '<li><strong>Origin code</strong>: the letter at the end of an AS path is the BGP origin attribute (I = IGP, E = EGP, ? = incomplete), not an RPKI state.</li>'
-        . '<li><strong>Communities</strong>: hover or tap for their meaning (AS59715 communities, IETF well-known communities and the NLNOG community dictionary).</li>'
-        . '<li><strong>Blackhole</strong>: a red box means that AS59715 drops all traffic to that address, and shows the list the entry comes from. '
-        . 'To have it removed, contact the operator of that list: once the entry leaves the list, it normally leaves the AS59715 blackhole at the next update.</li>'
+        . '<li><strong>Communities</strong>: hover or tap for their meaning (' . lg_as() . ' communities, IETF well-known communities and the NLNOG community dictionary).</li>'
+        . (($c['blackhole_community'] ?? '') !== ''
+            ? '<li><strong>Blackhole</strong>: a red box means that ' . lg_as() . ' drops all traffic to that address, and shows the list the entry comes from. '
+              . 'To have it removed, contact the operator of that list: once the entry leaves the list, it normally leaves the ' . lg_as() . ' blackhole at the next update.</li>'
+            : '')
         . '<li><strong>Loss in mtr</strong> at an intermediate hop is often ICMP rate limiting on that router, not real loss, when the following hops show none.</li>'
         . '<li><strong>Permanent link</strong>: every result has a link you can share. It shows the result exactly as it was measured, with a button to run the query again; saved results are kept for ' . (int)$c['snapshot_days'] . ' days.</li></ul>'
         . '<h3>Limits</h3><ul>'

@@ -6,6 +6,30 @@ declare(strict_types=1);
 $base = getenv('LG_BASE') ?: '/mnt/www/sites/lg.as59715.net';
 
 return [
+    // ---- Identità: chi gestisce questo looking glass. Ciò che la pagina dice della rete viene da qui,
+    // da 'routers' più sotto e dal file 'about_file'; nel resto del codice non c'è il nome di nessuna rete.
+    'asn'      => 59715,                    // numero di AS (intero): riconosce i vicini interni e le community proprie
+    'operator' => 'SBTAP',                  // nome breve dell'operatore ('' = solo il numero di AS)
+    'home_url' => 'https://as59715.net/',   // sito dell'operatore: collegamento del logo ('' = logo senza collegamento)
+    // Logo in public_html/ ('src' vuoto = nessun logo): misure con cui è mostrato e misure del file, per le
+    // anteprime dei link. Il nome del file compare anche in public_html/robots.txt e nel file di nginx.
+    'logo'     => ['src' => '/logo-sbtap.png', 'width' => 52, 'height' => 52, 'file_width' => 60, 'file_height' => 60],
+    'timezone' => 'Europe/Rome',            // fuso orario delle date mostrate
+    // Frasi su ciò che il codice non può sapere della rete (testo semplice; '' = frase generica o nessuna):
+    //   summary_note   sotto la tabella di bgp summary: quali sessioni si vedono
+    //   guide_summary  la stessa cosa nella guida, nella riga di bgp summary
+    //   guide_routers  nella guida: in che cosa differiscono i router
+    'texts' => [
+        'summary_note'  => 'External BGP sessions with public AS numbers, the iBGP session between the two AS59715 border routers, '
+            . 'the AS112 service and the Team Cymru sessions. Other internal sessions and neighbor addresses are not shown.',
+        'guide_summary' => 'BGP sessions with external neighbors (public AS numbers), the iBGP session between the two AS59715 border routers, '
+            . 'the AS112 service and the Team Cymru sessions: neighbor AS, address family, state, uptime, prefixes received, accepted and active. '
+            . 'Other internal sessions and neighbor addresses are not shown.',
+        'guide_routers' => 'San Benedetto del Tronto and Ascoli Piceno reach the Internet through different upstreams, so their paths can differ.',
+    ],
+    // Sezioni «Accessibility» e «Privacy» della guida: il testo dell'operatore ('' = nessuna delle due)
+    'about_file' => __DIR__ . '/about.php',
+
     'base'       => $base,
     'var'        => $base . '/var',   // utente lg: cache e limiti per visitatore
     'run'        => $base . '/run',   // utente lgssh: socket ControlMaster, lock e limiti per router
@@ -78,7 +102,7 @@ return [
     'project_url' => 'https://github.com/Antonio-Prado/ultimate-looking-glass',
     'build_file'  => $base . '/build.json',
     // Altre voci della stessa riga. «Privacy» e «Accessibility» portano alle sezioni della guida con quel nome
-    // (lg_render_guide in commands.php): descrivono QUESTA installazione, chi ne fa un'altra le riscrive.
+    // ('about_file' qui sopra): descrivono QUESTA installazione, chi ne fa un'altra le riscrive.
     // «Your IP» mostra l'indirizzo da cui arriva la richiesta. «Cite» compare solo con un DOI del progetto qui sotto.
     'cite_doi'    => '',
 

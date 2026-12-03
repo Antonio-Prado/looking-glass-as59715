@@ -1,11 +1,11 @@
 #!/usr/bin/php8.5
 <?php
-// Looking glass AS59715: unico tramite tra il sito (utente lg) e i router.
+// Looking glass: unico tramite tra il sito (utente lg) e i router.
 // Gira come lgssh via sudo (/etc/sudoers.d/lg); root:root 0755 in /usr/local/sbin.
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') {
     exit(1);
 }
-putenv('LG_BASE=/mnt/www/sites/lg.as59715.net');
-require '/mnt/www/sites/lg.as59715.net/app/lg.php';
+putenv('LG_BASE=@LG_DIR@');
+require '@LG_DIR@/app/lg.php';
 exit(lg_runner_main($argv));
