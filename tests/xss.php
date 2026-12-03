@@ -18,7 +18,7 @@ const XSS_TAGS = ['html', 'head', 'meta', 'title', 'link', 'script', 'body', 'ma
 /** Indirizzi ammessi in href, src e action: percorsi del sito, il sito di AS59715, la casella del NOC. */
 // gli indirizzi del progetto su GitHub (riga a piè di pagina) sono ammessi solo in tre forme: progetto, release, commit
 // lo stesso per l'indirizzo del visitatore (RIPEstat) e per il DOI con cui citare il progetto
-const XSS_URL_OK = '~^(?:/(?![/\\\\])\S*|https://as59715\.net/|https://lg\.as59715\.net/\S*|mailto:noc@as59715\.net'
+const XSS_URL_OK = '~^(?:/(?![/\\\\])\S*|https://as59715\.net/|https://example\.(?:net|org)/[a-z]*|https://lg\.as59715\.net/\S*|mailto:noc@as59715\.net'
     . '|https://stat\.ripe\.net/resource/(?:[0-9a-f.]|%3A){2,60}|https://doi\.org/10\.[0-9]{4,9}/[A-Za-z0-9._-]{1,100}'
     . '|https://github\.com/Antonio-Prado/ultimate-looking-glass(?:/releases/tag/v[0-9]+\.[0-9]+\.[0-9]+|/commit/[0-9a-f]{40})?)$~D';
 

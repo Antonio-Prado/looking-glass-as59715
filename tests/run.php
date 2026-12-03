@@ -507,6 +507,15 @@ check(str_contains($pgLogo, '<header><a class="logo" href="/" tabindex="-1" aria
     'logo nell\'intestazione: porta alla pagina vuota come il titolo, senza ripeterne il collegamento a chi usa tastiera o lettore di schermo');
 check(str_contains($pgLogo, '<footer><p class="oplogo small"><a href="https://as59715.net/"><img src="/logo-test.png" alt="" width="32" height="32"><span>SBTAP – AS59715</span></a></p>')
     && substr_count($pgLogo, 'href="https://as59715.net/"') === 1, 'logo dell\'operatore a piè di pagina, con il nome e il collegamento al suo sito');
+// --- riconoscimenti: ultima riga del piè di pagina
+$nt = '<span class="sr"> (opens in a new tab)</span></a>';
+check(str_contains($pgLogo, '</p><ul class="credits small muted" aria-label="Credits">'
+    . '<li>Validated by <a href="https://example.net/validator" target="_blank" rel="noopener"><img src="/logo-test.png" alt="" width="28" height="28"><span class="nm">Example Validator</span>' . $nt
+    . ' and <a href="https://example.org/" target="_blank" rel="noopener"><img class="chip" src="/logo-test.png" alt="Example Tool" width="28" height="28">' . $nt . '</li>'
+    . '<li>Member of <a href="https://example.org/registry" target="_blank" rel="noopener"><img class="chip" src="/logo-test.png" alt="Example Registry" width="28" height="28">' . $nt . '</li>'
+    . '</ul></footer>'), 'riconoscimenti: etichetta, loghi con il nome come testo o scritto accanto, collegamenti in una nuova scheda');
+check(lg_render_credits() !== '' && str_ends_with(lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '10.0.0.1 x'], ['error' => 'x', 'status' => 400, 'type' => 'detail']), lg_render_credits() . '</footer></main></body></html>'),
+    'riconoscimenti: anche nelle pagine di errore');
 
 // --- pagina vuota: titolo e «New query»
 $home = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
@@ -572,7 +581,7 @@ $_SERVER['REMOTE_ADDR'] = TEST_ADDR;
 $pg = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
 $line = lg_render_build();
 $gh = fn(string $l): int => substr_count($l, '<a href="https://github.com/');   // voci del progetto
-check(str_contains($pg, $line) && strpos($pg, $line) > strpos($pg, '<footer>') && str_contains($pg, '/lg.css?v=16'), 'riga del progetto nel piè di pagina, foglio di stile nuovo');
+check(str_contains($pg, $line) && strpos($pg, $line) > strpos($pg, '<footer>') && str_contains($pg, '/lg.css?v=17'), 'riga del progetto nel piè di pagina, foglio di stile nuovo');
 check(str_contains($line, '<a href="' . $proj . '/releases/tag/v1.1.0" target="_blank" rel="noopener">Release <strong class="relver">v1.1.0</strong>'), 'riga del progetto: release con il suo collegamento');
 check(str_contains($line, '<a href="' . $proj . '/commit/3a853b5105f2aeb0f084c964408d86d7a034c1df" target="_blank" rel="noopener">Source 3a853b5@20261203095700<'), 'riga del progetto: commit con data in ora italiana');
 check(str_contains($line, '<a href="' . $proj . '" target="_blank" rel="noopener">Contribute<'), 'riga del progetto: collegamento per contribuire');

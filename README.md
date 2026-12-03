@@ -251,6 +251,11 @@ identifies AS59715 and must be replaced or removed in any other installation (`o
 The logo of the project (`public_html/logo-lg.png`, `public_html/favicon.ico` and the drawing in
 `docs/logo/logo.svg`) is covered by the licence like the code: an installation may keep it in the header.
 
+The ASPA Explorer logo (`public_html/credit-aspa-explorer.png`) belongs to that project, by the same author:
+it is in the configuration as an example of a credit in the footer (`credits` in `app/config.php`). The
+credits of an installation are statements about its network and usually show the marks of other people,
+which no licence of this project covers.
+
 ## Contributing and contact
 
 Reports and proposals are welcome: see `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`. For security problems

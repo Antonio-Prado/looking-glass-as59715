@@ -20,6 +20,16 @@ return [
     // Facoltativo ('src' vuoto = niente): senza, il logo dell'intestazione vale come logo dell'operatore e ne
     // porta nome e collegamento, come prima che questa chiave esistesse.
     'operator_logo' => ['src' => '/logo-sbtap.png', 'width' => 32, 'height' => 32, 'file_width' => 60, 'file_height' => 60],
+    // Riconoscimenti, ultima riga del piè di pagina (facoltativo: senza la chiave, o con un elenco vuoto, la riga
+    // non c'è). Ogni gruppo ha un'etichetta e uno o più loghi in public_html/, con le misure come per 'logo':
+    // 'name' è il testo dell'immagine, 'url' il sito (https) a cui porta; 'text' => true scrive il nome accanto,
+    // per i loghi che sono solo un disegno. Sono dichiarazioni di questa rete e marchi di altri: un'altra
+    // installazione mette i propri o toglie la chiave.
+    'credits' => [
+        ['label' => 'See also', 'logos' => [
+            ['src' => '/credit-aspa-explorer.png', 'width' => 28, 'height' => 28, 'file_width' => 56, 'file_height' => 56, 'name' => 'ASPA Explorer', 'url' => 'https://aspa.ping6.it/', 'text' => true],
+        ]],
+    ],
     'timezone' => 'Europe/Rome',            // fuso orario delle date mostrate
     // Frasi su ciò che il codice non può sapere della rete (testo semplice; '' = frase generica o nessuna):
     //   summary_note   sotto la tabella di bgp summary: quali sessioni si vedono

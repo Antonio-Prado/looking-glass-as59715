@@ -136,6 +136,14 @@ The page shows two images, both named in `app/config.php` with the real size of 
 - If you change the image of the header, change the last `Allow:` line of `public_html/robots.txt` to its
   name (link previews read it). The comment in the first line of that file names the site: change it too.
 
+The footer can end with a row of credits, `credits` in `app/config.php`: groups with a `label` ("Member
+of", "Validated by") and one or more `logos`. A logo is an image in `public_html/` with its sizes, a `name`
+and a `url` (an https address); `'text' => true` writes the name beside the image, for logos that are only
+a drawing. Images that carry their name are shown on a white background, in the dark theme too. The
+repository has one credit as an example, "See also ASPA Explorer": write your own, or delete the key to
+show none. Prefer PNG files twice the size they are shown at (28 pixels high on the page): the page is
+served with a content security policy that blocks the styles inside an SVG file.
+
 `public_html/world-v1.svg` is the background of the path map. Saved results embed its coordinates and its
 name: do not change the file. A different background needs a new name; `deploy/world_svg.py` generates it
 from Natural Earth data.

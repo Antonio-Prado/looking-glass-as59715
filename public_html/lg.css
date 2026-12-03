@@ -71,6 +71,15 @@ footer { margin-top: 2rem; }
 .oplogo a, .oplogo .op { display: inline-flex; align-items: center; gap: .6rem; color: inherit; font-weight: 600; text-decoration: none; }
 .oplogo a:hover span, .oplogo a:focus-visible span { text-decoration: underline; }
 .oplogo img { flex: none; border-radius: 4px; }
+/* riconoscimenti: ultima riga del piè di pagina, etichetta e loghi; va a capo quando non c'è spazio */
+.credits { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1.4rem; margin: 1rem 0 0; padding: 0; list-style: none; }
+.credits li { display: inline-flex; flex-wrap: wrap; align-items: center; gap: .4rem; max-width: 100%; }
+.credits a { display: inline-flex; align-items: center; gap: .35rem; border-radius: 4px; text-decoration: none; }
+.credits a .nm { color: var(--fg); font-weight: 600; }
+.credits a:hover .nm, .credits a:focus-visible .nm { text-decoration: underline; }
+.credits img { display: block; flex: none; }
+/* i loghi con il nome dentro sono disegnati per un fondo chiaro: lo portano con sé anche nel tema scuro */
+.credits img.chip { background: #fff; padding: 2px 6px; border-radius: 4px; box-sizing: content-box; }
 
 /* AS, community, ROA: tooltip solo CSS (hover e focus/tocco) */
 .tip { position: relative; display: inline-block; cursor: help; border-radius: 4px; }

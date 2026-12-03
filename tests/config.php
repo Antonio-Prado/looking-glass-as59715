@@ -16,6 +16,15 @@ return [
     'home_url' => 'https://as59715.net/',
     'logo'     => ['src' => '/logo-test.png', 'width' => 52, 'height' => 52, 'file_width' => 60, 'file_height' => 60],
     'operator_logo' => ['src' => '/logo-test.png', 'width' => 32, 'height' => 32, 'file_width' => 60, 'file_height' => 60],
+    'credits' => [   // nomi e siti di esempio: quelli veri sono in app/config.php
+        ['label' => 'Validated by', 'logos' => [
+            ['src' => '/logo-test.png', 'width' => 28, 'height' => 28, 'file_width' => 60, 'file_height' => 60, 'name' => 'Example Validator', 'url' => 'https://example.net/validator', 'text' => true],
+            ['src' => '/logo-test.png', 'width' => 28, 'height' => 28, 'file_width' => 60, 'file_height' => 60, 'name' => 'Example Tool', 'url' => 'https://example.org/'],
+        ]],
+        ['label' => 'Member of', 'logos' => [
+            ['src' => '/logo-test.png', 'width' => 28, 'height' => 28, 'file_width' => 60, 'file_height' => 60, 'name' => 'Example Registry', 'url' => 'https://example.org/registry'],
+        ]],
+    ],
     'timezone' => 'Europe/Rome',
     'texts' => [
         'summary_note'  => 'External BGP sessions with public AS numbers, the iBGP session between the two AS59715 border routers, '

@@ -953,14 +953,73 @@ function lg_one_or_many(string $one, string $many): string
 /** Logo dell'operatore ('logo' in config.php): [indirizzo, larghezza e altezza mostrate, larghezza e altezza del file], o null. */
 function lg_logo(string $key = 'logo'): ?array
 {
-    $l = lg_cfg()[$key] ?? null;
+    return lg_image(lg_cfg()[$key] ?? null, $key === 'logo' ? 52 : 32);
+}
+
+/** Un'immagine dichiarata in config.php ('src' in public_html/, misure): null se non è valida. $d = misura se manca. */
+function lg_image(mixed $l, int $d): ?array
+{
     if (!is_array($l) || !is_string($l['src'] ?? null) || !preg_match('#^/[A-Za-z0-9._-]+\.(?:png|svg|jpg|webp)$#D', $l['src'])) {
         return null;
     }
     $n = static fn(mixed $v, int $d): int => is_int($v) && $v > 0 && $v <= 4096 ? $v : $d;
-    $w = $n($l['width'] ?? null, $key === 'logo' ? 52 : 32);
-    $h = $n($l['height'] ?? null, $key === 'logo' ? 52 : 32);
+    $w = $n($l['width'] ?? null, $d);
+    $h = $n($l['height'] ?? null, $d);
     return ['src' => $l['src'], 'w' => $w, 'h' => $h, 'fw' => $n($l['file_width'] ?? null, $w), 'fh' => $n($l['file_height'] ?? null, $h)];
+}
+
+/**
+ * Riconoscimenti a piè di pagina ('credits' in config.php, facoltativo): gruppi con un'etichetta («Member of»,
+ * «RPKI validation by») e uno o più loghi, ciascuno con il nome e il collegamento al sito di chi è nominato.
+ * Restituisce solo ciò che è valido: un logo senza nome, con un'immagine fuori da public_html/ o con un indirizzo
+ * che non è https viene saltato, un gruppo rimasto senza loghi anche. Ogni voce:
+ * ['label' => testo, 'logos' => [['src','w','h','fw','fh','name','url','text' => bool], ...]].
+ */
+function lg_credits(): array
+{
+    $out = [];
+    $groups = lg_cfg()['credits'] ?? null;
+    foreach (is_array($groups) ? $groups : [] as $g) {
+        $logos = [];
+        foreach (is_array($g) && is_array($g['logos'] ?? null) ? $g['logos'] : [] as $l) {
+            $img = lg_image($l, 28);
+            $name = is_array($l) && is_string($l['name'] ?? null) ? trim($l['name']) : '';
+            $url = is_array($l) && is_string($l['url'] ?? null) ? $l['url'] : '';
+            if ($img === null || $name === '' || strlen($name) > 60 || !preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $url)) {
+                continue;
+            }
+            $logos[] = $img + ['name' => $name, 'url' => $url, 'text' => ($l['text'] ?? false) === true];
+        }
+        $label = is_array($g) && is_string($g['label'] ?? null) ? trim($g['label']) : '';
+        if ($logos !== [] && strlen($label) <= 60) {
+            $out[] = ['label' => $label, 'logos' => $logos];
+        }
+    }
+    return $out;
+}
+
+/**
+ * La riga dei riconoscimenti. Ogni logo è un collegamento che si apre in una nuova scheda, come le voci della riga
+ * del progetto. Il nome è il testo alternativo dell'immagine; con 'text' il nome è scritto accanto (per i loghi
+ * che sono solo un disegno) e l'immagine non ha testo. Le immagini con il nome dentro stanno su un fondo bianco,
+ * perché sono disegnate per quello e nel tema scuro non si leggerebbero.
+ */
+function lg_render_credits(): string
+{
+    $li = '';
+    foreach (lg_credits() as $g) {
+        $links = [];
+        foreach ($g['logos'] as $l) {
+            $size = ' width="' . $l['w'] . '" height="' . $l['h'] . '">';
+            $links[] = '<a href="' . h($l['url']) . '" target="_blank" rel="noopener">'
+                . ($l['text'] ? '<img src="' . h($l['src']) . '" alt=""' . $size . '<span class="nm">' . h($l['name']) . '</span>'
+                    : '<img class="chip" src="' . h($l['src']) . '" alt="' . h($l['name']) . '"' . $size)
+                . '<span class="sr"> (opens in a new tab)</span></a>';
+        }
+        $last = array_pop($links);
+        $li .= '<li>' . ($g['label'] !== '' ? h($g['label']) . ' ' : '') . ($links !== [] ? implode(', ', $links) . ' and ' : '') . $last . '</li>';
+    }
+    return $li === '' ? '' : '<ul class="credits small muted" aria-label="Credits">' . $li . '</ul>';
 }
 
 /**
@@ -1065,7 +1124,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
     return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . '</title>' . $robots . lg_head_meta($title, $req, $opt['saved'] ?? null)
-        . '<link rel="stylesheet" href="/lg.css?v=16"><script src="/lg.js?v=3" defer></script></head><body><main>'
+        . '<link rel="stylesheet" href="/lg.css?v=17"><script src="/lg.js?v=3" defer></script></head><body><main>'
         . '<header>' . $logoHtml
         . '<div><h1><a class="home" href="/" title="New query">Looking glass <span class="brand">' . lg_as() . '</span></a></h1>'
         . '<p>BGP routes, ping and traceroute from the ' . lg_as() . ' border ' . lg_one_or_many('router', 'routers') . '.</p></div></header>'
@@ -1093,7 +1152,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         // avviso sul log delle domande (decisione del proprietario, 2026-12-01; conservazione da logrotate)
         . (($c['query_log'] ?? '') !== '' ? '<p class="small muted">Queries and the requesting IP address are logged '
             . 'for security and abuse prevention and kept for 12 months.</p>' : '')
-        . lg_render_sources() . lg_render_build() . '</footer>'
+        . lg_render_sources() . lg_render_build() . lg_render_credits() . '</footer>'
         . '</main></body></html>';
 }
 

@@ -58,6 +58,7 @@ $other = [
     'asn' => 64500, 'operator' => 'Example Net', 'home_url' => 'https://example.net/', 'timezone' => 'UTC', 'texts' => [],
     'logo' => ['src' => '/logo.png', 'width' => 40, 'height' => 30, 'file_width' => 80, 'file_height' => 60],
     'operator_logo' => ['src' => ''],   // qui il logo dell'intestazione è quello dell'operatore; più sotto le varianti
+    'credits' => [],                    // nessun riconoscimento; più sotto le varianti
     'about_file' => $about,
     'routers' => [
         'north' => ['host' => 'rt-north', 'place' => 'Northtown', 'lon' => 1.0, 'lat' => 2.0],
@@ -174,6 +175,40 @@ $unset = $other;
 unset($unset['operator_logo']);
 lg_cfg($unset);
 check(lg_page($home, null) === $none, 'configurazione senza la chiave operator_logo (com\'era fino alla 1.3.1): la pagina è la stessa di prima');
+// --- riconoscimenti a piè di pagina
+$cl = fn(array $more = []): array => $more + ['src' => '/c.png', 'width' => 50, 'height' => 28, 'name' => 'Example Registry', 'url' => 'https://registry.example.org/about'];
+$p = $with(['credits' => [['label' => 'Member of', 'logos' => [$cl()]], ['label' => 'Built with', 'logos' => [$cl(['name' => 'One', 'text' => true]), $cl(['name' => 'Two']), $cl(['name' => 'Three'])]]]]);
+check(str_contains($p, '<ul class="credits small muted" aria-label="Credits"><li>Member of <a href="https://registry.example.org/about" target="_blank" rel="noopener">'
+    . '<img class="chip" src="/c.png" alt="Example Registry" width="50" height="28"><span class="sr"> (opens in a new tab)</span></a></li><li>Built with <a '),
+    'riconoscimenti: un gruppo con un logo, con nome, misure e collegamento');
+check(substr_count($p, '<img src="/c.png" alt="" width="50" height="28"><span class="nm">One</span>') === 1 && substr_count($p, '</a>, <a href=') === 1
+    && substr_count($p, '</a> and <a href=') === 1 && str_contains($p, 'alt="Three"'), 'riconoscimenti: tre loghi in un gruppo, il primo con il nome scritto accanto');
+$p = $with(['credits' => [['logos' => [$cl()]], ['label' => '', 'logos' => [$cl(['src' => '/d.png'])]]]]);
+check(str_contains($p, '<li><a href="https://registry.example.org/about"') && substr_count($p, '<li><a href=') === 2, 'riconoscimenti: un gruppo senza etichetta');
+$p = $with(['credits' => [['label' => 'By', 'logos' => [$cl(['src' => '/c.png', 'width' => null, 'height' => null])]]]]);
+check(str_contains($p, '<img class="chip" src="/c.png" alt="Example Registry" width="28" height="28">'), 'riconoscimenti: logo senza misure, 28 per 28');
+$p = $with(['credits' => [['label' => 'A <b>&', 'logos' => [$cl(['name' => 'N "x" <script>alert(1)</script>'])]]]]);
+check(str_contains($p, '<li>A &lt;b&gt;&amp; <a href=') && str_contains($p, 'alt="N &quot;x&quot; &lt;script&gt;alert(1)&lt;/script&gt;"') && !str_contains($p, '<script>alert'),
+    'riconoscimenti: etichetta e nome passano da h()');
+$badLogos = ['senza nome' => $cl(['name' => '']), 'nome non testo' => $cl(['name' => ['x']]), 'nome troppo lungo' => $cl(['name' => str_repeat('n', 61)]),
+    'immagine fuori dal sito' => $cl(['src' => 'https://example.org/x.png']), 'immagine in una cartella' => $cl(['src' => '/a/c.png']),
+    'immagine con altro' => $cl(['src' => '/c.png" onload="x']), 'indirizzo http' => $cl(['url' => 'http://registry.example.org/']),
+    'indirizzo javascript' => $cl(['url' => 'javascript:alert(1)']), 'indirizzo con altro' => $cl(['url' => 'https://registry.example.org/" onclick="x']),
+    'senza indirizzo' => $cl(['url' => '']), 'non elenco' => '/c.png'];
+foreach ($badLogos as $what => $bad) {
+    check($with(['credits' => [['label' => 'Member of', 'logos' => [$bad]]]]) === $none, "riconoscimenti, logo $what: saltato, e il gruppo rimasto vuoto con lui");
+    $p = $with(['credits' => [['label' => 'Member of', 'logos' => [$bad, $cl(['name' => 'Good'])]]]]);
+    check(substr_count($p, '<li>') - substr_count($none, '<li>') === 1 && str_contains($p, '<li>Member of <a href="https://registry.example.org/about" target="_blank" rel="noopener"><img class="chip" src="/c.png" alt="Good"'),
+        "riconoscimenti, logo $what: saltato, quello valido accanto resta");
+}
+foreach (['elenco vuoto' => [], 'non elenco' => 'x', 'gruppo non elenco' => ['x'], 'gruppo senza loghi' => [['label' => 'Member of']], 'loghi non elenco' => [['label' => 'Member of', 'logos' => 'x']],
+          'etichetta troppo lunga' => [['label' => str_repeat('e', 61), 'logos' => [$cl()]]]] as $what => $bad) {
+    check($with(['credits' => $bad]) === $none, "riconoscimenti, $what: la riga non c'è");
+}
+$unset = $other;
+unset($unset['credits']);
+lg_cfg($unset);
+check(lg_page($home, null) === $none, 'configurazione senza la chiave credits (com\'era fino alla 1.4.0): la pagina è la stessa di prima');
 // --- router: quanti se ne vogliono, con le chiavi che si vogliono
 $p = $with(['routers' => ['only' => ['host' => 'rt-only', 'place' => 'Onlytown']]] );
 check(substr_count($p, 'href="/?r=only&amp;') === 16 && !str_contains($p, 'r=north'), 'un solo router: tutti gli esempi sono suoi');

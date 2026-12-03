@@ -39,7 +39,7 @@ $public = dirname(__DIR__) . '/public_html';
 
 // --- ogni chiave attesa c'è, con un valore dello stesso genere
 $kind = fn(mixed $v): string => is_int($v) || is_float($v) ? 'number' : gettype($v);
-$optional = ['operator_logo'];   // keys an installation may leave out
+$optional = ['operator_logo', 'credits'];   // keys an installation may leave out
 foreach ($fixture as $k => $v) {
     if (in_array($k, $optional, true) && !array_key_exists($k, $c)) {
         continue;
@@ -122,6 +122,33 @@ if (($c['operator_logo']['src'] ?? '') !== '') {
 } elseif (array_key_exists('operator_logo', $c)) {
     check(is_array($c['operator_logo']), "config.php: 'operator_logo' must be a list like 'logo' (an empty 'src' means no logo of the operator)");
 }
+// the credits in the footer (optional): every logo written in config.php must be one the page shows
+if (array_key_exists('credits', $c)) {
+    check(is_array($c['credits']), "config.php: 'credits' must be a list of groups (an empty list means no credits)");
+    $shown = lg_credits();
+    foreach (is_array($c['credits']) ? array_values($c['credits']) : [] as $gi => $g) {
+        $want = is_array($g) && is_array($g['logos'] ?? null) ? array_values($g['logos']) : [];
+        $where = "credits, group " . ($gi + 1) . (is_array($g) && is_string($g['label'] ?? null) ? ' ("' . $g['label'] . '")' : '');
+        check($want !== [], "$where: it needs a list 'logos' with at least one logo");
+        $got = 0;
+        foreach ($want as $li => $l) {
+            $img = lg_image($l, 28);
+            $ok = $img !== null && is_string($l['name'] ?? null) && trim($l['name']) !== '' && strlen(trim($l['name'])) <= 60
+                && is_string($l['url'] ?? null) && (bool)preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $l['url']);
+            check($ok, "$where, logo " . ($li + 1) . ": it needs 'src' (a file in public_html/), 'name' and 'url' (an https address)");
+            if ($ok) {
+                $got++;
+                $size = @getimagesize($public . $img['src']);
+                check(is_array($size), "$where: the file public_html" . $img['src'] . ' does not exist or is not an image');
+                check(!is_array($size) || ($size[0] === $img['fw'] && $size[1] === $img['fh']),
+                    "$where: the size of public_html" . $img['src'] . ' (' . (is_array($size) ? $size[0] . 'x' . $size[1] : '?') . ") is not the one declared in 'file_width' and 'file_height'");
+            }
+        }
+        check(!is_array($g) || !isset($g['label']) || (is_string($g['label']) && strlen(trim($g['label'])) <= 60), "$where: 'label' must be a text of at most 60 characters");
+    }
+    check(array_sum(array_map(fn(array $g): int => count($g['logos']), $shown)) === array_sum(array_map(fn($g): int => is_array($g) && is_array($g['logos'] ?? null) ? count($g['logos']) : 0, is_array($c['credits']) ? $c['credits'] : [])),
+        "config.php: the page does not show every logo written in 'credits'");
+}
 
 // --- sezioni dell'operatore
 $sections = lg_about_sections();
@@ -152,7 +179,7 @@ foreach ($rids as $rid) {
 //     provano una rete che non è più quella in produzione). Per ogni altra rete questo controllo non c'è.
 if (lg_asn() === $fixture['asn']) {
     foreach ($fixture as $k => $v) {
-        if (!in_array($k, ['logo', 'operator_logo', 'about_file'], true)) {
+        if (!in_array($k, ['logo', 'operator_logo', 'credits', 'about_file'], true)) {
             check(($c[$k] ?? null) === $v, "fixture network: '$k' differs between app/config.php and tests/config.php");
         }
     }
