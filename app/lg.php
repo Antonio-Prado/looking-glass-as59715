@@ -582,11 +582,13 @@ function lg_request(): array
 {
     $g = fn(string $k, string $d) => isset($_GET[$k]) && is_string($_GET[$k]) ? $_GET[$k] : $d;
     $c = lg_cfg();
-    $r = $g('r', array_key_first($c['routers']));
+    // (string): PHP trasforma in intero una chiave fatta di sole cifre ('1' => [...])
+    $first = (string)array_key_first($c['routers']);
+    $r = $g('r', $first);
     $t = $g('t', 'detail');
     $t = LG_TYPE_ALIASES[$t] ?? $t;
     return [
-        'r' => isset($c['routers'][$r]) ? $r : array_key_first($c['routers']),
+        'r' => isset($c['routers'][$r]) ? $r : $first,
         't' => isset(LG_TYPES[$t]) ? $t : 'detail',
         'v' => $g('v', '4') === '6' ? '6' : '4',
         'q' => substr($g('q', ''), 0, 200),
@@ -739,7 +741,7 @@ function lg_render_route(array $r, string $mode = 'route'): string
             }
             $isHost = str_ends_with($rt['prefix'], '/32') || str_ends_with($rt['prefix'], '/128');
             $html .= '<div class="verdict bh"><p><strong>' . h($rt['prefix']) . ' is blackholed.</strong> '
-                . lg_as() . ' routers drop all traffic to '
+                . lg_as() . lg_one_or_many(' router drops', ' routers drop') . ' all traffic to '
                 . ($isHost ? 'this address' : 'this network') . '.</p>';
             if ($sources) {
                 $html .= '<p>Source: ' . implode(', ', array_map('h', array_values($sources))) . '.</p>';
@@ -939,7 +941,13 @@ function lg_cmd_name(string $t): string
 function lg_description(): string
 {
     return 'Public looking glass of ' . lg_as() . (lg_operator() !== '' ? ' (' . lg_operator() . ')' : '')
-        . ': BGP routes, RPKI validation, ping, traceroute and mtr from the ' . lg_as() . ' border routers.';
+        . ': BGP routes, RPKI validation, ping, traceroute and mtr from the ' . lg_as() . ' border ' . lg_one_or_many('router', 'routers') . '.';
+}
+
+/** Il testo giusto per un solo router o per più di uno ('routers' in config.php può averne quanti si vuole). */
+function lg_one_or_many(string $one, string $many): string
+{
+    return count(lg_cfg()['routers']) === 1 ? $one : $many;
 }
 
 /** Logo dell'operatore ('logo' in config.php): [indirizzo, larghezza e altezza mostrate, larghezza e altezza del file], o null. */
@@ -1043,7 +1051,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         . '<link rel="stylesheet" href="/lg.css?v=15"><script src="/lg.js?v=3" defer></script></head><body><main>'
         . '<header>' . $logoHtml
         . '<div><h1><a class="home" href="/" title="New query">Looking glass <span class="brand">' . lg_as() . '</span></a></h1>'
-        . '<p>BGP routes, ping and traceroute from the ' . lg_as() . ' border routers.</p></div></header>'
+        . '<p>BGP routes, ping and traceroute from the ' . lg_as() . ' border ' . lg_one_or_many('router', 'routers') . '.</p></div></header>'
         . '<form class="lgform" method="get" action="/">'
         . '<fieldset><legend>Router</legend>' . $radios('r', $routers, $req['r']) . '</fieldset>'
         . '<fieldset><legend><label for="t">Command</label></legend><select id="t" name="t">' . $opts . '</select></fieldset>'

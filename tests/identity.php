@@ -146,8 +146,71 @@ foreach (['senza logo' => ['src' => ''], 'logo fuori dal sito' => ['src' => 'htt
     $p = $with(['logo' => $logo]);
     check(str_contains($p, '<header><div><h1>') && !str_contains($p, 'og:image') && !str_contains($p, 'onload'), "$what: nessun logo nell'intestazione né nelle anteprime");
 }
+// --- router: quanti se ne vogliono, con le chiavi che si vogliono
 $p = $with(['routers' => ['only' => ['host' => 'rt-only', 'place' => 'Onlytown']]] );
 check(substr_count($p, 'href="/?r=only&amp;') === 16 && !str_contains($p, 'r=north'), 'un solo router: tutti gli esempi sono suoi');
+check(substr_count($p, 'name="r"') === 1 && str_contains($p, 'from the AS64500 border router.</p>') && str_contains($p, 'mtr from the AS64500 border router.">')
+    && !str_contains($p, 'border routers'), 'un solo router: una scelta sola e frasi al singolare');
+// senza source4 il router sceglie l'origine; senza coordinate non c'è la mappa
+$t4 = lg_parse_for('ping', '8.8.8.8', false);
+$cmds = implode(' | ', array_merge(lg_router_commands('ping', $t4, 'only'), lg_router_commands('trace', $t4, 'only'), lg_router_commands('mtr', $t4, 'only')));
+check(!str_contains($cmds, 'source') && str_contains($cmds, 'ping 8.8.8.8'), 'router senza source4: ping e traceroute senza origine fissa');
+$req = ['r' => 'only', 't' => 'detail', 'q' => '8.8.8.8', 'v' => '4'];
+$r = lg_handle($req, $run('r4-google.json'));
+$pg = lg_page($req, $r);
+check(!isset($r['error']) && str_contains($pg, '<span class="n">15169</span>') && !str_contains($pg, 'world-v1.svg'), 'router senza coordinate: bgp detail risponde, senza mappa');
+lg_cfg(['blackhole_community' => '64500:666', 'routers' => ['only' => ['host' => 'rt-only', 'place' => 'Onlytown']]] + $other);
+check(lg_comm_describe('64500:666', ['comms' => []]) === 'AS64500 blackhole: traffic to this prefix is dropped by the AS64500 router.', 'un solo router: blackhole al singolare');
+lg_cfg($other);
+check(lg_comm_describe('64500:666', ['comms' => []]) !== 'AS64500 blackhole: traffic to this prefix is dropped by the AS64500 router.', 'senza blackhole configurata la community non è descritta così');
+foreach ([3, 8, 20] as $count) {
+    $many = [];
+    for ($i = 1; $i <= $count; $i++) {
+        $many["pop-$i"] = ['host' => "rt-$i", 'place' => "Place $i"] + ($i % 2 ? ['lon' => 10.0 + $i, 'lat' => 45.0] : []);
+    }
+    lg_cfg(['routers' => $many] + $other);
+    $_GET = [];
+    $p = lg_page(lg_request(), null);
+    preg_match_all('~<input type="radio" id="r-([^"]+)" name="r" value="([^"]+)"( checked)?>~', $p, $m);
+    check($m[2] === array_keys($many) && $m[1] === $m[2] && array_filter($m[3]) === [0 => ' checked'], "$count router: tutti nel modulo, nell'ordine della configurazione, scelto il primo");
+    check(substr_count($p, 'href="/?r=pop-1&amp;') === 15 && substr_count($p, 'href="/?r=pop-2&amp;') === 1 && str_contains($p, 'border routers.</p>'), "$count router: esempi dal primo e dal secondo");
+    $r = lg_handle(['r' => "pop-$count", 't' => 'summary', 'q' => ''], $run('bgp-summary.json'));
+    check(!isset($r['error']) && str_contains(lg_render_summary($r), '<table'), "$count router: l'ultimo risponde");
+    $_GET = ['r' => "pop-$count"];
+    check(lg_request()['r'] === "pop-$count", "$count router: l'ultimo si sceglie dall'indirizzo");
+}
+$_GET = ['r' => 'pop-99'];
+check(lg_request()['r'] === 'pop-1', 'router che non esiste nell\'indirizzo: si usa il primo');
+// chiavi di sole cifre: PHP le rende intere, il looking glass le tratta come testo
+lg_cfg(['routers' => ['1' => ['host' => 'rt-a', 'place' => 'Alpha'], '2' => ['host' => 'rt-b', 'place' => 'Beta', 'source4' => '198.51.100.9']]] + $other);
+$_GET = [];
+check(lg_request()['r'] === '1', 'chiavi di sole cifre: senza r si usa il primo');
+$_GET = ['r' => '2', 't' => 'ping'];
+check(lg_request()['r'] === '2', 'chiavi di sole cifre: r=2');
+$p = lg_page(lg_request(), null);
+check(str_contains($p, '<input type="radio" id="r-2" name="r" value="2" checked>') && substr_count($p, 'href="/?r=1&amp;') === 15 && substr_count($p, 'href="/?r=2&amp;') === 1, 'chiavi di sole cifre: modulo ed esempi');
+check(lg_router_commands('ping', $t4, '2') === ['ping 8.8.8.8 count 5 wait 1 source 198.51.100.9'], 'chiavi di sole cifre: il comando usa l\'origine del suo router');
+$r = lg_handle(['r' => '2', 't' => 'summary', 'q' => ''], $run('bgp-summary.json'));
+check(!isset($r['error']), 'chiavi di sole cifre: la domanda risponde');
+ob_start();
+lg_main();
+$p = (string)ob_get_clean();
+check(str_contains($p, 'value="2" checked') && str_contains($p, '<option value="ping" selected'), 'chiavi di sole cifre: la pagina vera');
+// un router tolto dalla configurazione: i suoi risultati salvati si aprono ancora
+lg_cfg(['routers' => ['a' => ['host' => 'rt-a', 'place' => 'Alpha'], 'b' => ['host' => 'rt-b', 'place' => 'Beta']]] + $other);
+$sid = lg_snap_save(['r' => 'b', 't' => 'summary', 'q' => '', 'v' => '4'], time(), '<p>answer of router b</p>');
+$_GET = ['id' => (string)$sid];
+ob_start();
+lg_main();
+$p = (string)ob_get_clean();
+check(str_contains($p, 'answer of router b') && str_contains($p, 'from rt-b (Beta)'), 'risultato salvato: dice da quale router');
+lg_cfg(['routers' => ['a' => ['host' => 'rt-a', 'place' => 'Alpha']]] + $other);
+ob_start();
+lg_main();
+$p = (string)ob_get_clean();
+check(http_response_code() !== 404 && str_contains($p, 'answer of router b') && str_contains($p, 'from AS64500') && str_contains($p, 'value="a" checked'), 'router tolto: il suo risultato salvato si apre ancora');
+$_GET = [];
+lg_cfg($other);
 $p = $with(['texts' => ['summary_note' => 'Sessions of <b>ours</b>.', 'guide_summary' => 'Sessions & more.', 'guide_routers' => 'North "and" south differ.']]);
 check(str_contains($p, 'Sessions &amp; more.') && str_contains($p, 'North &quot;and&quot; south differ. All commands work') && !str_contains($p, '<b>ours</b>'), 'frasi dell\'operatore: testo semplice, reso innocuo');
 lg_cfg(['texts' => ['summary_note' => 'Sessions of <b>ours</b>.']] + $other);

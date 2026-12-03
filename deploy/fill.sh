@@ -8,7 +8,7 @@
 # @LG_HOST@      the name the looking glass answers to (nginx server_name, names of logs and upstreams, pool name)
 # @LG_USER@      the system user of the site: runs the PHP-FPM pool and the refresh timer, may call the runner
 # @LG_DIR@       the folder of the site (SITE in deploy/README.md), without the final slash
-# @LG_CERT_DIR@  the folder with fullchain.pem and privkey.pem, used by the reverse proxy
+# @LG_CERT_DIR@  the folder with fullchain.pem and privkey.pem, used by the two nginx files
 #
 # Nothing is installed: read the files in the output folder, then copy them as deploy/README.md says.
 set -eu

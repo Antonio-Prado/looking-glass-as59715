@@ -14,7 +14,7 @@ is included and is the one used in production; for another system you write your
 What belongs to the network is not in the code: AS number, operator, logo, routers and the sentences
 about them are in `app/config.php`, the privacy and accessibility notes in `app/about.php`, and the files
 in `deploy/` carry placeholders for host name, user and folder. Using it for another network means editing
-those, not the code: see "Using it for your own network" below.
+those, not the code: see "Installing it for your own network" below.
 
 The page is in English. Code comments and the notes in `deploy/` are in Italian.
 
@@ -150,10 +150,26 @@ No other driver is included: only Junos has been tested on real routers.
   another system see `docs/drivers.md`.
 - A Routinator instance for ROA validity and ASPA objects (`rpki_api` in `app/config.php`).
 
-## Installing, in outline
+## Installing it for your own network
 
-The site lives in one folder (`/mnt/www/sites/lg.as59715.net/` in production; set `LG_BASE` and the paths
-in `deploy/` to change it):
+Nothing in the code is edited. `deploy/README.md` is the guide: one list of steps, from your copy of this
+repository to a working page, each with the command that checks it. In short:
+
+1. **Your network**, in your copy of the repository: `app/config.php` (AS number, operator, logo, texts and
+   your routers), `app/about.php` (your privacy and accessibility notes), your logo in `public_html/`.
+   `php tests/install.php` checks the result and lists your routers.
+2. **Your server**: `sh deploy/fill.sh <host name> <site user> <site folder> <certificate folder> <output folder>`
+   fills the placeholders of the files in `deploy/` (nginx, PHP-FPM pool, sudo rule, runner, timer, SSH
+   configuration). Then two system users, one folder for the site, and those files installed.
+3. **Your routers**: a restricted user on each, with the public key made on the server
+   (`deploy/junos-lg.set` for Junos).
+
+**Routers: as many as you want.** `routers` in `app/config.php` has one entry per router, one or many,
+in the order you want them in the page; each can have its own driver, source address and place on the map.
+Adding one later is an entry there, a `Host` block in the SSH configuration and the restricted user on
+the router.
+
+The site lives in one folder, wherever you put it: the application takes it from its own position.
 
 ```
 public_html/   web root, written only by root
@@ -166,34 +182,10 @@ log/           query log
 vendor/        community dictionary and licences
 ```
 
-1. Create the two system users (the site user and `lgssh`) and the folders above.
-2. On each router, create the restricted user with the public key of `lgssh` (`deploy/junos-lg.set` for
-   Junos).
-3. Edit `app/config.php`: AS number, operator, logo, routers, source addresses, limits, public URL, contact.
-4. Fill the placeholders of the files in `deploy/` with `deploy/fill.sh`, then install `ssh_config` as
-   `ssh/config`, `lg-runner` as `/usr/local/sbin/lg-runner`, the sudo rule, the PHP-FPM pool, the nginx
-   virtual hosts and the `lg-refresh` service and timer.
-5. Run `app/refresh.php --force` once as the site user to load AS names, ASPA objects and communities.
-
-The full procedure, with owners and modes, the values written into each file and the checks to run, is in
-`deploy/README.md`.
-
-## Using it for your own network
-
-1. `app/config.php`: set `asn`, `operator`, `home_url`, `logo`, `timezone`, `texts`, `routers`, `public_url`,
-   `contact`, `author`, `project_url`, and empty or replace the keys about the blackhole service and the
-   internal sessions. The comments in the file explain each key.
-2. `app/about.php`: write your own "Accessibility" and "Privacy" sections, or leave them out.
-3. Your logo in `public_html/`, named in `logo` and in the last `Allow:` line of `public_html/robots.txt`.
-4. `sh deploy/fill.sh <host name> <site user> <site folder> <certificate folder> <output folder>` for the
-   server files.
-5. `php tests/install.php` checks the result: it names a missing key, a value of the wrong kind, a logo
-   that does not exist.
-
-The code is not edited, and the other tests keep passing: they do not read `app/config.php` but
-`tests/config.php`, the network the fixtures were captured from. `tests/identity.php` runs the code with an
-invented network (another AS number, operator, routers, logo and texts) and fails if a name of the fixture
-network appears in a page.
+The tests other than `tests/install.php` keep passing whatever your configuration is: they do not read
+`app/config.php` but `tests/config.php`, the network the fixtures were captured from. `tests/identity.php`
+runs the code with an invented network (another AS number, operator, logo and texts, and one, three, eight
+and twenty routers) and fails if a name of the fixture network appears in a page.
 
 What this does not cover: a router that is not Junos needs a driver (`docs/drivers.md`); the places of the
 path map (`app/map.php`) are those that AS6762 declares with its communities; the examples of the guide
@@ -238,6 +230,8 @@ All six run on GitHub at every push and pull request (`.github/workflows/tests.y
 - The files in `deploy/` have generic names and placeholders where the production ones have the name of the
   site, of its user and of its folder; `deploy/fill.sh` puts the values back.
 - The tests use a neutral image as logo (`tests/assets/logo-test.png`), not the logo of the operator.
+- `deploy/nginx-site.conf` reads the certificate from the certificate folder given to `deploy/fill.sh`; the
+  production file names one certificate file of the server.
 - The operations notes of the production installation are not included.
 
 ## Licence

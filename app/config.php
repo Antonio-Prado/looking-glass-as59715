@@ -3,7 +3,8 @@
 // Nessun segreto qui: la chiave SSH sta in ssh/ (utente lg, 0600).
 declare(strict_types=1);
 
-$base = getenv('LG_BASE') ?: '/mnt/www/sites/lg.as59715.net';
+// La cartella del sito è quella che contiene app/: non va scritta qui. LG_BASE la sostituisce (test e runner).
+$base = getenv('LG_BASE') ?: dirname(__DIR__);
 
 return [
     // ---- Identità: chi gestisce questo looking glass. Ciò che la pagina dice della rete viene da qui,
@@ -42,7 +43,14 @@ return [
     'runner'      => '/usr/local/sbin/lg-runner',
     'runner_user' => 'lgssh',
 
-    // Chiave = valore del parametro r. 'host' è l'alias in ssh/config.
+    // Router: quanti se ne vogliono, almeno uno. L'ordine è quello della pagina: il primo è quello scelto quando
+    // l'indirizzo non ne nomina uno, e la guida prende gli esempi dal primo e, una volta, dal secondo.
+    // La chiave è il valore del parametro r (lettere, cifre, punto, trattino, trattino basso). Per ogni router:
+    //   host      l'alias in ssh/config: lì serve un blocco Host con lo stesso nome (obbligatorio)
+    //   place     il luogo, mostrato accanto al nome (obbligatorio)
+    //   driver    il file in app/drivers/ per il suo sistema operativo (senza: junos)
+    //   source4   origine pubblica di ping e traceroute IPv4 (senza: la sceglie il router)
+    //   lon, lat  coordinate per la mappa della vista detail (senza: per quel router niente mappa)
     'routers' => [
         // lon/lat: centro della città, per la mappa della vista detail (app/map.php).
         // source4: origine pubblica di ping e traceroute IPv4. Senza, il router usa l'indirizzo

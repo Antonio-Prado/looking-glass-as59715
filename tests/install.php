@@ -38,11 +38,11 @@ $c = lg_cfg();   // app/config.php
 $public = dirname(__DIR__) . '/public_html';
 
 // --- ogni chiave attesa c'è, con un valore dello stesso genere
-$kind = fn(mixed $v): string => is_int($v) || is_float($v) ? 'numero' : gettype($v);
+$kind = fn(mixed $v): string => is_int($v) || is_float($v) ? 'number' : gettype($v);
 foreach ($fixture as $k => $v) {
-    check(array_key_exists($k, $c), "config.php: manca la chiave '$k'");
+    check(array_key_exists($k, $c), "config.php: the key '$k' is missing");
     if (array_key_exists($k, $c)) {
-        check($kind($c[$k]) === $kind($v), "config.php: '$k' deve essere di tipo " . $kind($v) . ', è ' . $kind($c[$k]));
+        check($kind($c[$k]) === $kind($v), "config.php: '$k' must be of type " . $kind($v) . ', it is ' . $kind($c[$k]));
     }
 }
 
@@ -53,37 +53,41 @@ try {
 } catch (Throwable) {
     $asnOk = false;
 }
-check($asnOk, "config.php: 'asn' deve essere il numero di AS, intero");
+check($asnOk, "config.php: 'asn' must be the AS number, an integer");
 if (!$asnOk) {
-    echo "$n controlli, $fail falliti.\n";
+    echo "$n checks, $fail failed.\n";
     exit(1);
 }
 $https = fn(mixed $u): bool => is_string($u) && (bool)preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $u);
-check(is_string($c['operator'] ?? null), "config.php: 'operator' deve essere un testo (anche vuoto)");
-check(($c['home_url'] ?? '') === '' || $https($c['home_url']), "config.php: 'home_url' deve essere un indirizzo https, o vuoto");
-check($https($c['public_url'] ?? null), "config.php: 'public_url' deve essere l'indirizzo https del looking glass");
-check(($c['project_url'] ?? '') === '' || $https($c['project_url']), "config.php: 'project_url' deve essere un indirizzo https, o vuoto");
-check(($c['contact'] ?? '') === '' || filter_var($c['contact'], FILTER_VALIDATE_EMAIL) !== false, "config.php: 'contact' deve essere un indirizzo di posta, o vuoto");
-check(in_array($c['timezone'] ?? '', DateTimeZone::listIdentifiers(), true), "config.php: 'timezone' non è un fuso orario conosciuto (senza, le date sono in UTC)");
+check(is_string($c['operator'] ?? null), "config.php: 'operator' must be a string (it may be empty)");
+check(($c['home_url'] ?? '') === '' || $https($c['home_url']), "config.php: 'home_url' must be an https address, or empty");
+check($https($c['public_url'] ?? null), "config.php: 'public_url' must be the https address of the looking glass");
+check(($c['project_url'] ?? '') === '' || $https($c['project_url']), "config.php: 'project_url' must be an https address, or empty");
+check(($c['contact'] ?? '') === '' || filter_var($c['contact'], FILTER_VALIDATE_EMAIL) !== false, "config.php: 'contact' must be an e-mail address, or empty");
+check(in_array($c['timezone'] ?? '', DateTimeZone::listIdentifiers(), true), "config.php: 'timezone' is not a known time zone (without one, dates are in UTC)");
 foreach (($c['texts'] ?? []) as $k => $t) {
-    check(is_string($k) && is_string($t), "config.php: 'texts' deve contenere solo testi");
+    check(is_string($k) && is_string($t), "config.php: 'texts' must contain strings only");
 }
 
 // --- router
 $routers = $c['routers'] ?? [];
-check(is_array($routers) && $routers !== [], "config.php: 'routers' deve avere almeno un router");
+check(is_array($routers) && $routers !== [], "config.php: 'routers' must have at least one router");
 foreach ((is_array($routers) ? $routers : []) as $rid => $r) {
-    check(is_string($rid) && (bool)preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/D', $rid), "router '$rid': la chiave (il valore di r nell'indirizzo) deve essere fatta di lettere, cifre, punti e trattini");
-    check(is_array($r) && is_string($r['host'] ?? null) && $r['host'] !== '' && is_string($r['place'] ?? null) && $r['place'] !== '', "router '$rid': servono 'host' e 'place'");
+    check((bool)preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/D', (string)$rid), "router '$rid': the key (the value of r in the address) must be made of letters, digits, dots, dashes and underscores");
+    $rid = (string)$rid;   // PHP rende intera una chiave di sole cifre
+    check(is_array($r) && is_string($r['host'] ?? null) && $r['host'] !== '' && is_string($r['place'] ?? null) && $r['place'] !== '', "router '$rid': 'host' and 'place' are required");
+    check(!is_array($r) || !is_string($r['host'] ?? null) || (bool)preg_match('/^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/D', $r['host']),
+        "router '$rid': 'host' is the alias in ssh/config, made of letters, digits, dots and dashes");
+    check(!isset($r['source4']) || filter_var($r['source4'], FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) !== false, "router '$rid': 'source4' must be an IPv4 address");
     $drvOk = true;
     try {
         lg_driver(is_array($r) ? $r : []);
     } catch (Throwable) {
         $drvOk = false;
     }
-    check($drvOk, "router '$rid': il suo driver non si carica (vedi app/drivers/)");
+    check($drvOk, "router '$rid': its driver cannot be loaded (see app/drivers/)");
     foreach (['lon' => 180, 'lat' => 90] as $k => $max) {
-        check(!isset($r[$k]) || ((is_int($r[$k]) || is_float($r[$k])) && abs($r[$k]) <= $max), "router '$rid': '$k' deve essere un numero di gradi");
+        check(!isset($r[$k]) || ((is_int($r[$k]) || is_float($r[$k])) && abs($r[$k]) <= $max), "router '$rid': '$k' must be a number of degrees");
     }
 }
 
@@ -92,13 +96,13 @@ $rb = (string)@file_get_contents($public . '/robots.txt');
 $src = $c['logo']['src'] ?? '';
 if ($src !== '') {
     $logo = lg_logo();
-    check($logo !== null, "config.php: 'logo' non valido (src è un file in public_html/, ad esempio '/logo.png')");
+    check($logo !== null, "config.php: 'logo' is not valid ('src' is a file in public_html/, for example '/logo.png')");
     if ($logo !== null) {
         $size = @getimagesize($public . $logo['src']);
-        check(is_array($size), 'logo: il file public_html' . $logo['src'] . ' non esiste o non è un\'immagine');
+        check(is_array($size), 'logo: the file public_html' . $logo['src'] . ' does not exist or is not an image');
         check(!is_array($size) || ($size[0] === $logo['fw'] && $size[1] === $logo['fh']),
-            'logo: le misure del file (' . (is_array($size) ? $size[0] . 'x' . $size[1] : '?') . ") non sono quelle dichiarate in 'file_width' e 'file_height'");
-        check(str_contains($rb, "\nAllow: " . $logo['src'] . "\n"), 'robots.txt: manca «Allow: ' . $logo['src'] . '», che lascia leggere il logo alle anteprime dei link');
+            'logo: the size of the file (' . (is_array($size) ? $size[0] . 'x' . $size[1] : '?') . ") is not the one declared in 'file_width' and 'file_height'");
+        check(str_contains($rb, "\nAllow: " . $logo['src'] . "\n"), 'robots.txt: the line "Allow: ' . $logo['src'] . '" is missing; it lets link previews read the logo');
     }
 }
 
@@ -106,25 +110,25 @@ if ($src !== '') {
 $sections = lg_about_sections();
 foreach (LG_ABOUT as $sec) {
     if (!isset($sections[$sec])) {
-        echo "nota: la sezione «" . ucfirst($sec) . "» non c'è, e nemmeno la sua voce a piè di pagina.\n";
+        echo 'note: there is no section "' . ucfirst($sec) . "\", and no item for it at the bottom of the page.\n";
         continue;
     }
     foreach (LG_ABOUT as $other) {
-        check(!str_contains($sections[$sec], 'id="' . $other . '"'), "sezione $sec: non deve contenere id=\"$other\" (il titolo lo mette il looking glass)");
+        check(!str_contains($sections[$sec], 'id="' . $other . '"'), "section $sec: it must not contain id=\"$other\" (the looking glass adds the heading)");
     }
-    check(!preg_match('/<\s*(script|style|iframe|form)\b/i', $sections[$sec]), "sezione $sec: solo testo e collegamenti");
+    check(!preg_match('/<\s*(script|style|iframe|form)\b/i', $sections[$sec]), "section $sec: text and links only");
     $pg = lg_page(['r' => (string)array_key_first($routers), 't' => 'route', 'q' => ''], null, ['about' => $sec]);
-    check(substr_count($pg, '<h3 id="' . $sec . '">') === 1 && str_contains($pg, '<details class="guide" open>'), "sezione $sec: compare nella guida");
+    check(substr_count($pg, '<h3 id="' . $sec . '">') === 1 && str_contains($pg, '<details class="guide" open>'), "section $sec: shown in the guide");
 }
 
 // --- la pagina iniziale con questa configurazione
 $rids = array_map('strval', array_keys($routers));
 $home = lg_page(['r' => $rids[0], 't' => 'route', 'q' => ''], null);
-check(str_contains($home, '<title>Looking glass ' . lg_as() . '</title>') && str_contains($home, '<span class="brand">' . lg_as() . '</span>'), 'pagina iniziale: titolo con il numero di AS');
+check(str_contains($home, '<title>Looking glass ' . lg_as() . '</title>') && str_contains($home, '<span class="brand">' . lg_as() . '</span>'), 'home page: title with the AS number');
 preg_match_all('~href="/\?r=([^&"]*)&amp;~', $home, $m);
-check($m[1] !== [] && array_diff(array_unique($m[1]), $rids) === [], 'guida: gli esempi usano solo i router configurati');
+check($m[1] !== [] && array_diff(array_unique($m[1]), $rids) === [], 'guide: the examples use the configured routers only');
 foreach ($rids as $rid) {
-    check(str_contains($home, 'value="' . h($rid) . '"'), "pagina iniziale: il router '$rid' si può scegliere");
+    check(str_contains($home, 'value="' . h($rid) . '"'), "home page: the router '$rid' can be chosen");
 }
 
 // --- se questa è la rete dei fixture, la configurazione dei test deve restarle uguale (altrimenti i test
@@ -132,13 +136,14 @@ foreach ($rids as $rid) {
 if (lg_asn() === $fixture['asn']) {
     foreach ($fixture as $k => $v) {
         if (!in_array($k, ['logo', 'about_file'], true)) {
-            check(($c[$k] ?? null) === $v, "rete dei fixture: '$k' è diverso tra app/config.php e tests/config.php");
+            check(($c[$k] ?? null) === $v, "fixture network: '$k' differs between app/config.php and tests/config.php");
         }
     }
     $real = is_file((string)($c['about_file'] ?? '')) ? (require $c['about_file'])($c) : null;
-    check($real === (require $fixture['about_file'])($c), 'rete dei fixture: app/about.php e tests/about.php dicono cose diverse');
+    check($real === (require $fixture['about_file'])($c), 'fixture network: app/about.php and tests/about.php differ');
 }
 
+echo lg_as() . ', ' . count($rids) . ' router' . (count($rids) === 1 ? '' : 's') . ': ' . implode(', ', $rids) . "\n";
 exec('rm -rf ' . escapeshellarg($tmp));
-echo "$n controlli, $fail falliti.\n";
+echo "$n checks, $fail failed.\n";
 exit($fail === 0 ? 0 : 1);

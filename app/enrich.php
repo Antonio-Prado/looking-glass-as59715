@@ -206,7 +206,7 @@ function lg_comm_describe(string $cm, array $e): string
 {
     $c = lg_cfg();
     if ($cm === $c['blackhole_community']) {
-        return lg_as() . ' blackhole: traffic to this prefix is dropped by the ' . lg_as() . ' routers.';
+        return lg_as() . ' blackhole: traffic to this prefix is dropped by the ' . lg_as() . ' ' . lg_one_or_many('router', 'routers') . '.';
     }
     $feed = lg_entry_feed_label($e, $cm);
     if ($feed !== null) {
