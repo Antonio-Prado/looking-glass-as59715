@@ -11,7 +11,8 @@ router.
 ## Try it
 
 You need Docker with Compose. The image is published with each release, from 1.6.0, for amd64 and arm64:
-[`ghcr.io/antonio-prado/ultimate-looking-glass`](https://github.com/Antonio-Prado/ultimate-looking-glass/pkgs/container/ultimate-looking-glass).
+[`ghcr.io/antonio-prado/ultimate-looking-glass`](https://github.com/Antonio-Prado/ultimate-looking-glass/pkgs/container/ultimate-looking-glass),
+and the same image on Docker Hub as [`antoniopradoit/ultimate-looking-glass`](https://hub.docker.com/r/antoniopradoit/ultimate-looking-glass).
 Get [`compose.yaml`](compose.yaml) in a folder of its own
 and start it there:
 

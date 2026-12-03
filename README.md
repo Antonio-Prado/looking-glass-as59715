@@ -14,6 +14,7 @@
   <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/releases/latest"><img src="https://img.shields.io/github/v/release/Antonio-Prado/ultimate-looking-glass?label=release&color=1f5fbf" alt="Latest release"></a>
   <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/actions/workflows/tests.yml"><img src="https://github.com/Antonio-Prado/ultimate-looking-glass/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/pkgs/container/ultimate-looking-glass"><img src="https://img.shields.io/badge/container-ghcr.io-1f5fbf" alt="Container image on the GitHub Container Registry"></a>
+  <a href="https://hub.docker.com/r/antoniopradoit/ultimate-looking-glass"><img src="https://img.shields.io/badge/Docker%20Hub-antoniopradoit-1f5fbf" alt="Container image on Docker Hub"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-EUPL--1.2-1f5fbf" alt="Licence: EUPL-1.2"></a>
   <img src="https://img.shields.io/badge/PHP-8.5-777bb4" alt="PHP 8.5">
   <img src="https://img.shields.io/badge/accessibility-axe--core%20at%20every%20commit-1d7a43" alt="Accessibility: checked with axe-core at every commit">
@@ -123,10 +124,12 @@ the numbers on the path map, were checked by hand against WCAG 2.2 AA.
 ## Run it in a container
 
 The quickest way to see it running. Each release is published as a container image, for amd64 and arm64,
-among the [packages of this repository](https://github.com/Antonio-Prado/ultimate-looking-glass/pkgs/container/ultimate-looking-glass):
+among the [packages of this repository](https://github.com/Antonio-Prado/ultimate-looking-glass/pkgs/container/ultimate-looking-glass) and, the same image, on
+[Docker Hub](https://hub.docker.com/r/antoniopradoit/ultimate-looking-glass):
 
 ```
 ghcr.io/antonio-prado/ultimate-looking-glass
+antoniopradoit/ultimate-looking-glass
 ```
 
 With Docker and Compose, two commands start it:
@@ -141,7 +144,7 @@ yours: your configuration, the restricted user on your routers, your reverse pro
 **[`deploy/docker/README.md`](deploy/docker/README.md) is the guide.**
 
 The tags are the version (such as `1.6.0`), the minor version (`1.6`) and `latest`. To get the image alone:
-`docker pull ghcr.io/antonio-prado/ultimate-looking-glass:latest`. It is built from the `Dockerfile` of this
+`docker pull antoniopradoit/ultimate-looking-glass`. It is built from the `Dockerfile` of this
 repository, and published only after `tests/container/run.sh` has passed on it.
 
 ## Installing it for your own network

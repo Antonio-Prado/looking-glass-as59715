@@ -3,7 +3,8 @@
 #   docker compose up -d
 #
 # It uses the image published with each release. ":latest" follows the releases: write a version, such as
-# ":1.6.0", to stay on one. To use an image you built from the repository instead, name it in LG_IMAGE:
+# ":1.6.0", to stay on one. The same image is on Docker Hub as antoniopradoit/ultimate-looking-glass.
+# To use an image you built from the repository instead, name it in LG_IMAGE:
 #
 #   docker build -t ultimate-looking-glass .
 #   LG_IMAGE=ultimate-looking-glass docker compose -f deploy/docker/compose.yaml up -d
