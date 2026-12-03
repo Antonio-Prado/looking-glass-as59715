@@ -25,7 +25,7 @@ jobs:
 
       - name: Syntax
         run: |
-          for f in app/*.php tests/*.php public_html/index.php; do
+          for f in app/*.php app/drivers/*.php tests/*.php public_html/index.php; do
             php -l "$f" || exit 1
           done
 
@@ -34,6 +34,9 @@ jobs:
 
       - name: HTML injection
         run: php tests/xss.php
+
+      - name: Driver contract
+        run: php tests/driver.php
 
   accessibility:
     runs-on: ubuntu-latest

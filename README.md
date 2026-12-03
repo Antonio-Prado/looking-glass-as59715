@@ -1,11 +1,16 @@
-# Looking glass AS59715
+# The ultimate looking glass
 
-The public looking glass of AS59715 (SBTAP, San Benedetto del Tronto and Ascoli Piceno, Italy).
+A looking glass for network operators: BGP with RPKI and ASPA validation, path map, ping, traceroute and
+MTR, with a permanent link for every answer.
 
-It runs at **https://lg.as59715.net/**. This repository holds the code that runs there, published so that
-anyone can read how the answers are produced and reuse what is useful. It was written for one network and
-two Juniper routers: it is not a turnkey product, and installing it elsewhere means editing
-`app/config.php` and the files in `deploy/`.
+It runs at **https://lg.as59715.net/**, the public looking glass of AS59715 (SBTAP, San Benedetto del
+Tronto and Ascoli Piceno, Italy). This repository holds the code that runs there, published so that anyone
+can read how the answers are produced, reuse what is useful and adapt it to their own routers.
+
+The commands sent to a router and the reading of its answers are in one file, a driver. The Junos driver
+is included and is the one used in production; for another system you write your own, following
+`docs/drivers.md`. The rest was written for one network: installing it elsewhere means editing
+`app/config.php`, the files in `deploy/` and the texts that name AS59715.
 
 The page is in English. Code comments and the notes in `deploy/` are in Italian.
 
@@ -76,11 +81,12 @@ Every answer ends with its permanent link. A saved result says when and where it
 ```
 browser → reverse proxy → nginx → PHP-FPM pool (site user)
         → sudo -n -u lgssh /usr/local/sbin/lg-runner <router> <type> <address>
-        → ssh (one persistent connection per router) → router, Junos user "lg"
+        → ssh (one persistent connection per router) → router, restricted user "lg"
 ```
 
-- **Fixed commands.** `app/lg.php` validates the input (public addresses only, canonical form) and builds
-  one of a fixed set of commands. Host names are resolved by the page; the runner receives only an address.
+- **Fixed commands.** `app/lg.php` validates the input (public addresses only, canonical form) and the
+  router's driver builds one of a fixed set of commands, checking again every value it puts in them. Host
+  names are resolved by the page; the runner receives only an address.
 - **The web process cannot read the SSH key.** The key belongs to a separate system user, `lgssh`. The site
   user can only ask the runner through one sudo rule, and the runner validates everything again. Code
   running as the site user gets those commands and nothing else.
@@ -104,24 +110,40 @@ browser → reverse proxy → nginx → PHP-FPM pool (site user)
 - **Logging.** One JSON line per query: time, visitor address, router, command, argument, outcome. The page
   says so, and the log is kept for 12 months.
 
+## Other network operating systems
+
+The commands sent to a router and the reading of its answers are in a driver, `app/drivers/<name>.php`,
+chosen per router in `app/config.php`. A driver returns plain rows (paths, sessions, hops) and the common
+code turns them into the page, so the views, the limits, the saved results and the checks are the same for
+every system.
+
+- `app/drivers/junos.php` is the included driver, used in production.
+- `docs/drivers.md` describes the contract, the rows, the rules a driver must follow and the steps to
+  write one.
+- `tests/driver.php` checks the contract and runs a second driver, written for an invented system with
+  answers in another format, through the same views.
+
+No other driver is included: only Junos has been tested on real routers.
+
 ## Layout
 
 | Path | Content |
 |---|---|
-| `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job), `config.php` |
+| `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `driver.php` (driver contract and loader) and `drivers/` (one file per network operating system), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job), `config.php` |
 | `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
 | `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration, Junos login class |
-| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection) and `a11y.py` (accessibility) |
+| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract) and `a11y.py` (accessibility) |
 | `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
 | `vendor/` | third-party data and licences |
-| `docs/` | the screenshots shown on this page |
+| `docs/` | the driver guide (`docs/drivers.md`) and the screenshots shown on this page |
 
 ## Requirements
 
 - PHP 8.5 (CLI and FPM) with the ctype, curl, intl, mbstring and PDO SQLite extensions. The tests also
   need dom, for `Dom\HTMLDocument`.
 - nginx, sudo, an OpenSSH client and systemd on the web server.
-- Routers running Junos: the commands and the JSON parsing are specific to it.
+- Routers reachable over SSH, running a system that has a driver. The Junos driver is included; for
+  another system see `docs/drivers.md`.
 - A Routinator instance for ROA validity and ASPA objects (`rpki_api` in `app/config.php`).
 
 ## Installing, in outline
@@ -141,7 +163,8 @@ vendor/        community dictionary and licences
 ```
 
 1. Create the two system users (the site user and `lgssh`) and the folders above.
-2. On each router, create the restricted user with `deploy/junos-lg.set` and the public key of `lgssh`.
+2. On each router, create the restricted user with the public key of `lgssh` (`deploy/junos-lg.set` for
+   Junos).
 3. Edit `app/config.php`: routers, source addresses, limits, public URL, contact.
 4. Install `deploy/ssh_config` as `ssh/config`, `deploy/lg-runner` as `/usr/local/sbin/lg-runner`, the sudo
    rule, the PHP-FPM pool, the nginx virtual hosts and the `lg-refresh` service and timer.
@@ -152,14 +175,15 @@ The full procedure, with owners and modes, the values written into each file and
 
 ## Tests
 
-Both run without routers and without network access:
+All three run without routers and without network access:
 
 ```
 php tests/run.php
 php tests/xss.php
+php tests/driver.php
 ```
 
-A third check is about accessibility. It opens the pages that `tests/run.php` builds from the fixtures in
+A fourth check is about accessibility. It opens the pages that `tests/run.php` builds from the fixtures in
 headless Chrome, in the light theme, in the dark theme and at 420 pixels of width, and runs axe-core on
 each one: any violation fails. What axe-core reports as "needs review" is listed and does not fail. It
 needs Python 3, Chrome and `axe.min.js` from axe-core 4.14 (MPL-2.0, not included in this repository):
@@ -169,7 +193,7 @@ php tests/run.php fixtures /tmp/lg-pages
 python3 tests/a11y.py /tmp/lg-pages /path/to/axe.min.js
 ```
 
-All three run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
+All four run on GitHub at every push and pull request (`.github/workflows/tests.yml`).
 
 ## What differs from production
 

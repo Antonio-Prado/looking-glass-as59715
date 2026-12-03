@@ -16,6 +16,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/commands.php';
+require_once __DIR__ . '/driver.php';
 require_once __DIR__ . '/data.php';
 require_once __DIR__ . '/enrich.php';
 require_once __DIR__ . '/snapshots.php';
@@ -99,31 +100,6 @@ function lg_parse_target(string $raw, bool $allowPrefix): array|string
     return ['ip' => $ip, 'len' => $len, 'af' => $af];
 }
 
-/** Testo del comando Junos (senza la pipe per il JSON). */
-function lg_command(string $type, array $t): string
-{
-    $addr = $t['len'] === null ? $t['ip'] : $t['ip'] . '/' . $t['len'];
-    if (!preg_match('~^[0-9a-f.:]+(/[0-9]{1,3})?$~D', $addr)) {
-        throw new RuntimeException('indirizzo non canonico');
-    }
-    $table = $t['af'] === 4 ? 'inet.0' : 'inet6.0';
-    return match ($type) {
-        'route' => $t['len'] === null
-            ? "show route $addr table $table detail"
-            : "show route $addr exact table $table detail",
-        'ping'  => "ping $addr count 5 wait 1",
-        'trace' => "traceroute $addr no-resolve wait 2 ttl 20 as-number-lookup",
-        // mtr di Junos: sonde ICMP echo, report finale dopo 10 cicli
-        'mtr'   => "traceroute monitor $addr summary count 10 no-resolve",
-    };
-}
-
-function lg_remote_command(string $type, string $cmd): string
-{
-    return in_array($type, ['route', 'summary'], true) ? $cmd . ' | display json' : $cmd;
-}
-
-/** Chiave del client per i limiti: l'IPv4 intero, per IPv6 il /64. */
 function lg_client_key(string $addr): string
 {
     $bin = filter_var($addr, FILTER_VALIDATE_IP) !== false ? inet_pton($addr) : false;
@@ -515,13 +491,27 @@ function lg_runner_main(array $argv): int
         $say(['error' => $t, 'status' => 400]);
         return 2;
     }
-    $remotes = array_map(fn($cmd) => lg_remote_command($rtype, $cmd), lg_router_commands($rtype, $t, $rid));
+    $router = $c['routers'][$rid];
+    if (!lg_driver_supports($rtype, $router)) {
+        $say(['error' => LG_UNSUPPORTED_MSG, 'status' => 400]);
+        return 2;
+    }
+    $remotes = array_map(fn($cmd) => lg_remote_command($rtype, $cmd, $router), lg_router_commands($rtype, $t, $rid));
+    if (array_filter($remotes, fn($cmd) => !lg_wire_ok($cmd))) {
+        error_log('lg: comando non ammesso dal driver ' . lg_driver_name($router));
+        $say(['error' => 'Internal error.', 'status' => 500]);
+        return 2;
+    }
     $timeout = in_array($rtype, ['trace', 'mtr'], true) ? $c['timeout_trace'] : $c['timeout'];
-    $host = $c['routers'][$rid]['host'];
+    $host = $router['host'];
     $res = lg_run_locked($rid, $host, $remotes, $timeout, $c['max_output_type'][$rtype] ?? null);
     if ($rtype === 'mtr' && !isset($res['error']) && trim($res['out']) !== '') {
         // AS dei salti: indirizzi letti dal report, ricontrollati e canonici, una sola sessione in più
-        $cmd = lg_mtr_lookup_command(lg_mtr_hops($res['out']));
+        $cmd = lg_mtr_lookup_command(lg_mtr_hops($res['out'], $router), $router);
+        if ($cmd !== null && !lg_wire_ok($cmd)) {
+            error_log('lg: ricerca degli AS non ammessa dal driver ' . lg_driver_name($router));
+            $cmd = null;
+        }
         if ($cmd !== null) {
             $look = lg_run_locked($rid, $host, [$cmd], $c['timeout'], 262144);
             if (!isset($look['error'])) {
@@ -550,6 +540,8 @@ function lg_request(): array
     ];
 }
 
+const LG_UNSUPPORTED_MSG = 'This command is not available on this router.';
+
 /** Elabora la domanda: errore, oppure output del router (vivo o in cache), oppure il controllo RPKI. */
 function lg_handle(array $req, ?callable $runner = null): array
 {
@@ -560,6 +552,9 @@ function lg_handle(array $req, ?callable $runner = null): array
         return ['error' => $target, 'status' => 400, 'type' => $type];
     }
     $router = $c['routers'][$req['r']];
+    if ($type !== 'rpki' && !lg_driver_supports(LG_ROUTER_TYPE[$type], $router)) {
+        return ['error' => LG_UNSUPPORTED_MSG, 'status' => 400, 'type' => $type];
+    }
     $base = ['cmd' => lg_display_command($type, $target, $req['r']), 'type' => $type, 'target' => $target, 'router' => $router];
     $client = lg_client_key((string)($_SERVER['REMOTE_ADDR'] ?? ''));
 
@@ -604,84 +599,6 @@ function lg_handle(array $req, ?callable $runner = null): array
 }
 
 // ---------------------------------------------------------------- show route
-
-function lg_d(array $x, string $k): ?string
-{
-    $v = $x[$k][0]['data'] ?? null;
-    return is_string($v) ? html_entity_decode($v, ENT_QUOTES | ENT_HTML5, 'UTF-8') : null;
-}
-
-/**
- * Next hop scelto (per la vista detail, che lo mostra solo per i vicini eBGP con indirizzo pubblico).
- * Vale solo quello che Junos marca come scelto: con `protect core` il JSON del percorso attivo riporta
- * soltanto il next hop di riserva (l'altro router, indirizzo interno) senza marcatore, e non va mostrato.
- */
-function lg_route_nexthop(array $e): ?string
-{
-    foreach ($e['nh'] ?? [] as $nh) {
-        $to = is_array($nh) ? ($nh['to'][0]['data'] ?? null) : null;
-        if (is_string($to) && filter_var($to, FILTER_VALIDATE_IP) !== false && isset($nh['selected-next-hop'])) {
-            return $to;
-        }
-    }
-    return null;
-}
-
-/** Riduce il JSON di Junos ai soli campi pubblicabili. null = risposta non valida. */
-function lg_route_parse(string $json): ?array
-{
-    $j = json_decode($json, true, 128);
-    if (!is_array($j) || !isset($j['route-information'][0]) || !is_array($j['route-information'][0])) {
-        return null;
-    }
-    $out = [];
-    foreach ($j['route-information'][0]['route-table'] ?? [] as $tbl) {
-        foreach ((is_array($tbl) ? $tbl['rt'] ?? [] : []) as $rt) {
-            if (!is_array($rt)) {
-                continue;
-            }
-            $entries = [];
-            foreach ($rt['rt-entry'] ?? [] as $e) {
-                if (!is_array($e)) {
-                    continue;
-                }
-                $comms = [];
-                foreach ($e['communities'][0]['community'] ?? [] as $cm) {
-                    if (is_array($cm) && is_string($cm['data'] ?? null)) {
-                        $comms[] = $cm['data'];
-                    }
-                }
-                // Solo la prima riga: alcuni instradamenti aggiungono "AS path: Recorded" su una riga a sé.
-                $asp = explode("\n", (string)lg_d($e, 'as-path'))[0];
-                $asp = trim((string)preg_replace('/^\s*AS path:\s*/', '', preg_replace('/\s+/', ' ', $asp)));
-                $entries[] = [
-                    'active'   => lg_d($e, 'active-tag') === '*',
-                    'proto'    => lg_d($e, 'protocol-name') ?? '',
-                    'aspath'   => $asp,
-                    'lp'       => lg_d($e, 'local-preference'),
-                    'discard'  => lg_d($e, 'nh-type') === 'Discard',
-                    'inactive' => lg_d($e, 'inactive-reason'),
-                    'rpki'     => lg_d($e, 'validation-state'),
-                    'age'      => lg_d($e, 'age'),
-                    'comms'    => $comms,
-                    // solo per decidere se attribuire i feed: mai mostrato
-                    'peer'     => lg_d($e, 'peer-id') ?? lg_d($e, 'gateway'),
-                    'pref'     => lg_d($e, 'preference'),
-                    'med'      => lg_d($e, 'metric'),
-                    'peer_as'  => ctype_digit((string)lg_d($e, 'peer-as')) ? (int)lg_d($e, 'peer-as') : null,
-                    'nexthop'  => lg_route_nexthop($e),
-                    'flags'    => array_values(array_filter(array_map(
-                        fn($f) => is_array($f) && is_string($f['data'] ?? null) ? $f['data'] : null, $e['bgp-rt-flag'] ?? []))),
-                ];
-            }
-            $out[] = [
-                'prefix'  => (lg_d($rt, 'rt-destination') ?? '?') . '/' . (lg_d($rt, 'rt-prefix-length') ?? '?'),
-                'entries' => $entries,
-            ];
-        }
-    }
-    return $out;
-}
 
 /**
  * Significato di una community 59715:<n> su un instradamento di blackhole, solo se
@@ -729,19 +646,18 @@ function lg_render_comms(array $e): string
 
 function lg_render_route(array $r, string $mode = 'route'): string
 {
-    $routes = lg_route_parse($r['res']['out']);
+    $router = $r['router'] ?? null;
+    $routes = lg_route_parse($r['res']['out'], $router);
     if ($routes === null) {
-        $first = ltrim($r['res']['out']);
-        if (str_starts_with($first, 'error:') || str_contains($first, 'syntax error')) {
-            error_log('lg: rifiutato dal router: ' . substr($first, 0, 200));
-            return '<p class="err">The router refused the query.</p>';
+        if (($ref = lg_router_refused($r['res']['out'], $router)) !== null) {
+            return $ref;
         }
-        error_log('lg: JSON non valido: ' . substr($first, 0, 200));
+        error_log('lg: risposta non leggibile: ' . substr(ltrim($r['res']['out']), 0, 200));
         return '<p class="err">Unreadable answer from the router.</p>';
     }
     $t = $r['target'];
     $what = $t['len'] === null ? $t['ip'] : $t['ip'] . '/' . $t['len'];
-    $table = $t['af'] === 4 ? 'inet.0' : 'inet6.0';
+    $table = (lg_driver($router)['table'])($t['af']);
     if (!$routes) {
         return '<p class="verdict none">No route to <strong>' . h($what) . '</strong> in table '
             . h($table) . ($t['len'] !== null ? ' (exact prefix match)' : '') . '.</p>';
@@ -824,7 +740,7 @@ function lg_render_text(array $r): string
     $out = rtrim($r['res']['out']);
     $body = h($out === '' ? '(no output)' : $out);
     if (($r['type'] ?? '') === 'trace') {
-        $body = lg_enrich_trace($body);
+        $body = lg_enrich_trace($body, $r['router'] ?? null);
     }
     $html = '';
     if (isset($r['target']['host'])) {
@@ -924,8 +840,9 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         $routers[$k] = h($r['place']) . ' <span class="muted">' . h($r['host']) . '</span>';
     }
     $opts = '';
+    $help = lg_arg_help();
     foreach (LG_TYPES as $v => $label) {
-        [$hint, $ph] = LG_ARG_HELP[$v] ?? ['', ''];
+        [$hint, $ph] = $help[$v] ?? ['', ''];
         $opts .= '<option value="' . h($v) . '"' . ($v === $req['t'] ? ' selected' : '')
             . ' data-hint="' . h($hint) . '" data-ph="' . h($ph) . '"'
             . (in_array($v, LG_HOST_TYPES, true) ? ' data-host="1"' : '') . '>' . h($label) . '</option>';
@@ -956,9 +873,9 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         . '<form class="lgform" method="get" action="/">'
         . '<fieldset><legend>Router</legend>' . $radios('r', $routers, $req['r']) . '</fieldset>'
         . '<fieldset><legend><label for="t">Command</label></legend><select id="t" name="t">' . $opts . '</select></fieldset>'
-        . '<div class="q"><label for="q">Argument <span class="muted" id="qhint">(' . h(LG_ARG_HELP[$req['t']][0] ?? '') . ')</span></label>'
+        . '<div class="q"><label for="q">Argument <span class="muted" id="qhint">(' . h($help[$req['t']][0] ?? '') . ')</span></label>'
         . '<div class="qrow"><input id="q" name="q" type="text" inputmode="text" maxlength="128"'
-        . ' autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' . h(LG_ARG_HELP[$req['t']][1] ?? '') . '"'
+        . ' autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="' . h($help[$req['t']][1] ?? '') . '"'
         . ' value="' . h($req['q']) . '"' . $invalid . '><button type="submit">Run</button>' . $newq . '</div></div>'
         . '<div class="ver"><span class="muted">Host names with ping, traceroute and mtr:</span> '
         . $radios('v', ['4' => 'IPv4', '6' => 'IPv6'], $req['v'] ?? '4') . '</div>'

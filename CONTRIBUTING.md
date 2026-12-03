@@ -3,6 +3,10 @@
 Reports and proposals are welcome. This is the code of one network's looking glass, so changes are judged
 first by what they mean for that installation; a change that only makes sense elsewhere may be declined.
 
+A driver for another network operating system is welcome: `docs/drivers.md` says what it must contain.
+Only Junos can be tested here on real routers, so a new driver needs fixtures taken from real answers,
+tests that read them, and a note of the system and release it was tried on.
+
 ## Reporting a problem
 
 - Open an issue and say what you did, what you expected and what you got. A saved result link
@@ -14,11 +18,12 @@ first by what they mean for that installation; a change that only makes sense el
 1. Open an issue first if the change is more than a small fix, so that we can agree on it before you
    write it.
 2. Keep the change small and explain why it is needed.
-3. Run both test suites; they need PHP 8.5 and neither routers nor network:
+3. Run the three test suites; they need PHP 8.5 and neither routers nor network:
 
    ```
    php tests/run.php
    php tests/xss.php
+   php tests/driver.php
    ```
 
    A change to the page or to the style sheet must also pass the accessibility check (`tests/a11y.py`,
@@ -34,6 +39,8 @@ first by what they mean for that installation; a change that only makes sense el
   Content-Security-Policy allows only the site's own files.
 - The router receives only commands built by the application from validated input. A change that passes
   visitor text to a router will not be accepted.
+- What is specific to a network operating system goes in its driver (`app/drivers/`), not in the common
+  code.
 - Do not put real internal addresses, keys or visitor addresses in fixtures, tests or examples. Use the
   documentation ranges (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`).
 

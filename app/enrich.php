@@ -234,13 +234,6 @@ function lg_comm_describe(string $cm, array $e): string
     return 'No description available.';
 }
 
-/** Traceroute: dopo l'escape, ogni "[AS n]" diventa un AS con bandiera e tooltip. */
-function lg_enrich_trace(string $escaped): string
-{
-    return (string)preg_replace_callback('/\[AS\s+([0-9]{1,10})\]/',
-        fn($m) => '[' . lg_render_asn((int)$m[1]) . ']', $escaped);
-}
-
 function lg_render_sources(): string
 {
     $s = (lg_enrich()['sources'])();

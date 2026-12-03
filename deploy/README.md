@@ -42,7 +42,9 @@ or `run/`. That separation is the point of the design: check it after installing
 ## 2. Routers
 
 1. As `lgssh`, create a key without a passphrase in `SITE/ssh/` (`ssh-keygen -t ed25519`).
-2. In `deploy/junos-lg.set`, replace `@PUBKEY@` with the public key and apply the lines on each router.
+2. Create the restricted user on each router. The steps below are for Junos, the system of the included
+   driver; for another system write the equivalent together with its driver (see `docs/drivers.md`).
+   In `deploy/junos-lg.set`, replace `@PUBKEY@` with the public key and apply the lines on each router.
    Use `configure exclusive`, `show | compare`, `commit check` and `commit confirmed`, test, then `commit`.
    The comments in that file explain what the login class can and cannot forbid.
 3. Install `deploy/ssh_config` as `SITE/ssh/config` and set the routers' addresses and SSH port. The names
@@ -59,6 +61,7 @@ routers usually limit the number and the rate of SSH connections for everybody.
 1. Copy `app/`, `public_html/` and `vendor/` into `SITE/`.
 2. Edit `app/config.php`:
    - `routers`: the key is the value of the `r` parameter; `host` is the alias in the SSH configuration;
+     `driver`, when present, names the router's driver in `app/drivers/` (default `junos`);
      `source4` is the public IPv4 source of ping and traceroute; `lon` and `lat` place the router on the map;
    - `client_limits`, `router_limits`, `heavy_limits`, `cache_ttl` and the timeouts;
    - `rpki_api`: the Routinator instance;
@@ -149,7 +152,7 @@ writable by the site user. If the retention changes, change the sentence in the 
 
 ## 9. Checks
 
-- Run the tests (`php tests/run.php`, `php tests/xss.php`); they need neither routers nor network.
+- Run the tests (`php tests/run.php`, `php tests/xss.php`, `php tests/driver.php`); they need neither routers nor network.
 - Open the page in a browser and run one query per command and per router.
 - From the command line use a browser User-Agent: the looking glass answers 403 to queries from `curl`
   and other declared tools.

@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
   - name: Security problem
-    url: https://github.com/Antonio-Prado/looking-glass-as59715/blob/main/SECURITY.md
+    url: https://github.com/Antonio-Prado/ultimate-looking-glass/blob/main/SECURITY.md
     about: Do not open an issue for a security problem. Write to the address in SECURITY.md.

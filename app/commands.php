@@ -1,5 +1,6 @@
 <?php
-// Comandi del looking glass: tipi, convalida dell'input, comandi Junos e presentazione.
+// Comandi del looking glass: tipi, convalida dell'input e presentazione.
+// I comandi per il router e la lettura delle sue risposte stanno nel driver (app/driver.php).
 //
 // Regole (valgono anche nel runner, che rifà la stessa convalida):
 // - il router riceve solo comandi costruiti qui; nessun testo dell'utente arriva al router se
@@ -26,7 +27,7 @@ const LG_TYPES = [
 const LG_ARG_HELP = [
     'summary' => ['none', 'no argument needed'],
     'detail'  => ['IPv4 or IPv6 address, or a prefix', 'e.g. 8.8.8.8, 2001:4860:4860::8888 or 2a00:1450::/32'],
-    'aspath'  => ['Junos AS path regular expression', 'e.g. ^6762 15169$ or .* 15169$'],
+    'aspath'  => ['AS path regular expression', 'e.g. ^6762 15169$ or .* 15169$'],   // testo del driver: lg_arg_help()
     'asn'     => ['AS number', 'e.g. AS15169'],
     'ping'    => ['IP address or host name', 'e.g. 8.8.8.8, 2001:4860:4860::8888 or dns.google'],
     'trace'   => ['IP address or host name', 'e.g. 1.1.1.1, 2606:4700:4700::1111 or one.one.one.one'],
@@ -172,101 +173,29 @@ function lg_runner_arg(string $type, array $t): string
     };
 }
 
-// ---------------------------------------------------------------- comandi Junos
-
-function lg_aspath_regex_for(string $rtype, array $t): string
-{
-    $re = $rtype === 'asn' ? '.* ' . $t['asn'] . ' .*' : $t['re'];
-    if (!preg_match('/^[0-9 ^$.*+?()\[\]|\-]{1,64}$/D', $re)) {
-        throw new RuntimeException('regex non ammessa');
-    }
-    return $re;
-}
-
-/** Origine IPv4 pubblica del router per ping e traceroute (vedi config.php, 'source4'). */
-function lg_source_opt(string $rtype, array $t, string $rid): string
-{
-    $src = lg_cfg()['routers'][$rid]['source4'] ?? null;
-    if (!in_array($rtype, ['ping', 'trace', 'mtr'], true) || ($t['af'] ?? 0) !== 4 || !is_string($src)
-        || filter_var($src, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
-        return '';
-    }
-    return ' source ' . $src;
-}
-
-/** Comandi Junos senza pipe, nell'ordine in cui il runner li esegue. */
-function lg_router_commands(string $rtype, array $t, string $rid = ''): array
-{
-    return match ($rtype) {
-        'summary' => ['show bgp summary'],
-        'route' => [lg_command($rtype, $t)],
-        'ping', 'trace', 'mtr' => [lg_command($rtype, $t) . lg_source_opt($rtype, $t, $rid)],
-        'aspath', 'asn' => [
-            'show route aspath-regex "' . lg_aspath_regex_for($rtype, $t) . '" table inet.0 terse',
-            'show route aspath-regex "' . lg_aspath_regex_for($rtype, $t) . '" table inet6.0 terse',
-        ],
-    };
-}
-
-/** Riga di comando mostrata sopra il risultato. */
-function lg_display_command(string $type, array $t, string $rid = ''): string
-{
-    return match ($type) {
-        'summary' => 'show bgp summary',
-        'route', 'terse', 'detail' => lg_command(LG_ROUTER_TYPE[$type], $t),
-        'ping', 'trace', 'mtr' => lg_command($type, $t) . lg_source_opt($type, $t, $rid),
-        'aspath', 'asn' => 'show route aspath-regex "' . lg_aspath_regex_for($type, $t) . '" terse (inet.0 and inet6.0)',
-        'rpki' => 'rpki check ' . $t['prefix'] . ' AS' . $t['asn'] . ' (AS59715 RPKI validator)',
-    };
-}
-
 // ---------------------------------------------------------------- presentazione
-
-function lg_router_refused(string $out): ?string
-{
-    $first = ltrim($out);
-    if (str_starts_with($first, 'error:') || str_contains($first, 'syntax error')) {
-        error_log('lg: rifiutato dal router: ' . substr($first, 0, 200));
-        return '<p class="err">The router refused the query.</p>';
-    }
-    return null;
-}
 
 /** bgp summary: solo eBGP con AS pubblici, niente indirizzi dei peer né sessioni interne. */
 function lg_render_summary(array $r): string
 {
-    $j = json_decode($r['res']['out'], true, 128);
-    $peers = is_array($j) ? ($j['bgp-information'][0]['bgp-peer'] ?? null) : null;
-    if (!is_array($peers)) {
-        return lg_router_refused($r['res']['out']) ?? '<p class="err">Unreadable answer from the router.</p>';
+    $router = $r['router'] ?? null;
+    $peers = (lg_driver($router)['parse_summary'])($r['res']['out']);
+    if ($peers === null) {
+        return lg_router_refused($r['res']['out'], $router) ?? '<p class="err">Unreadable answer from the router.</p>';
     }
     $c = lg_cfg();
     $rows = [];
     foreach ($peers as $p) {
-        if (!is_array($p)) {
-            continue;
-        }
-        $as = (int)(lg_d($p, 'peer-as') ?? 0);
-        $addr = (string)lg_d($p, 'peer-address');
-        $bin = @inet_pton(preg_replace('/\+[0-9]+$/', '', $addr)); // Junos può aggiungere +porta
-        $canon = $bin !== false ? (string)inet_ntop($bin) : '';
-        $ibgp = $as === 59715 ? ($c['summary_ibgp_peers'][$canon] ?? null) : null;
+        $as = $p['as'];
+        $ibgp = $as === 59715 ? ($c['summary_ibgp_peers'][$p['addr']] ?? null) : null;
         $label = $c['summary_labels'][$as] ?? null;
         if ($as <= 0 || ($as === 59715 && $ibgp === null)
             || (lg_asn_reserved($as) && $label === null)
             || ($as === 112 && !in_array(112, $c['summary_show_asn'], true))) {
             continue; // altri iBGP (server blackhole), AS privati e di documentazione senza etichetta
         }
-        $af = str_contains($addr, ':') ? 'IPv6' : 'IPv4';
-        $want = $af === 'IPv6' ? 'inet6.0' : 'inet.0';
-        $pfx = null;
-        foreach ($p['bgp-rib'] ?? [] as $rib) {
-            if (is_array($rib) && lg_d($rib, 'name') === $want) {
-                $pfx = [lg_d($rib, 'active-prefix-count'), lg_d($rib, 'received-prefix-count'), lg_d($rib, 'accepted-prefix-count')];
-            }
-        }
-        $rows[] = ['as' => $as, 'af' => $af, 'state' => lg_d($p, 'peer-state') ?? '?',
-                   'up' => lg_d($p, 'elapsed-time') ?? '', 'pfx' => $pfx, 'ibgp' => $ibgp, 'label' => $label];
+        $rows[] = ['as' => $as, 'af' => $p['af'] === 6 ? 'IPv6' : 'IPv4', 'state' => $p['state'], 'up' => $p['up'],
+                   'pfx' => [$p['active'], $p['received'], $p['accepted']], 'ibgp' => $ibgp, 'label' => $label];
     }
     usort($rows, fn($a, $b) => [$a['as'], $a['af']] <=> [$b['as'], $b['af']]);
     if (!$rows) {
@@ -291,52 +220,6 @@ function lg_render_summary(array $r): string
         . 'the AS112 service and the Team Cymru sessions. Other internal sessions and neighbor addresses are not shown.</p>';
 }
 
-/** Righe dell'output terse di show route: prefisso, attivo, stato RPKI, protocollo, AS path. */
-function lg_parse_terse(string $txt): array
-{
-    $rows = [];
-    $table = '';
-    $prefix = '';
-    foreach (explode("\n", $txt) as $line) {
-        $line = rtrim($line, "\r");
-        if (preg_match('/^(inet6?\.0): /', $line, $m)) {
-            $table = $m[1];
-            continue;
-        }
-        if (!preg_match('/^([*+\- ]) ([VIN? ]) (.*)$/D', $line, $m)) {
-            continue;
-        }
-        $rest = $m[3];
-        $toks = preg_split('/\s+/', trim($rest)) ?: [];
-        if (!$toks || $toks === ['']) {
-            continue;
-        }
-        $i = 0;
-        if ($rest !== '' && $rest[0] !== ' ') {
-            $prefix = $toks[$i++];
-        }
-        $proto = $toks[$i] ?? '';
-        if (!preg_match('/^[A-Z]$/D', $proto)) {
-            // riga di soli next hop (ECMP) o AS path andato a capo
-            if ($rows && preg_match('/^[0-9 {}()]+[IE?]?$/D', implode(' ', $toks))) {
-                $rows[count($rows) - 1]['aspath'] .= ' ' . implode(' ', $toks);
-            }
-            continue;
-        }
-        $i++;
-        while (isset($toks[$i]) && ctype_digit($toks[$i])) {
-            $i++; // preferenza e metriche
-        }
-        $i++; // next hop: non si mostra
-        if (!preg_match('~^[0-9a-f.:]+/[0-9]{1,3}$~D', $prefix)) {
-            continue;
-        }
-        $rows[] = ['table' => $table, 'prefix' => $prefix, 'active' => $m[1] === '*' || $m[1] === '+',
-                   'v' => $m[2], 'proto' => $proto, 'aspath' => implode(' ', array_slice($toks, $i))];
-    }
-    return $rows;
-}
-
 function lg_terse_validation(string $v): string
 {
     return match ($v) {
@@ -347,7 +230,7 @@ function lg_terse_validation(string $v): string
 /** Risultato di as-path-regex / as-path-number: al massimo LG_AS_PATH_MAX_ROWS righe. */
 function lg_render_aspath_result(array $r): string
 {
-    if (($ref = lg_router_refused($r['res']['out'])) !== null) {
+    if (($ref = lg_router_refused($r['res']['out'], $r['router'] ?? null)) !== null) {
         return $ref;
     }
     // Tempo scaduto senza taglio per dimensione: il router non ha finito la ricerca e il risultato è parziale
@@ -357,7 +240,7 @@ function lg_render_aspath_result(array $r): string
     if ($partial && $out !== '' && !str_ends_with($out, "\n")) {
         $out = substr($out, 0, (int)strrpos($out, "\n") + 1); // l'ultima riga può essere arrivata a metà
     }
-    $rows = lg_parse_terse($out);
+    $rows = lg_parse_terse($out, $r['router'] ?? null);
     $what = $r['type'] === 'asn' ? 'AS' . $r['target']['asn'] : '“' . $r['target']['re'] . '”';
     if (!$rows) {
         return $partial
@@ -459,33 +342,6 @@ function lg_render_detail_entry(string $prefix, array $e): string
 /** Separatore tra il report mtr e le ricerche degli AS nello stesso output del runner. */
 const LG_MTR_SEP = "\n=== lg: as lookup ===\n";
 
-/** Indirizzi pubblici dei salti di un report mtr, in ordine, senza doppioni, al massimo 30. */
-function lg_mtr_hops(string $out): array
-{
-    $hops = [];
-    foreach (explode("\n", $out) as $line) {
-        if (preg_match('/^\s*[0-9]{1,2}\.\s+([0-9a-fA-F.:]{2,45})\s/', $line, $m)) {
-            $p = lg_parse_target($m[1], false); // pubblico e in forma canonica, altrimenti scartato
-            if (is_array($p) && !isset($hops[$p['ip']])) {
-                $hops[$p['ip']] = $p;
-            }
-        }
-    }
-    return array_slice(array_values($hops), 0, 30);
-}
-
-/** Una sola sessione per l'AS d'origine di tutti i salti: show route <ip> ... active-path terse. */
-function lg_mtr_lookup_command(array $hops): ?string
-{
-    $cmds = [];
-    foreach ($hops as $t) {
-        if (preg_match('/^[0-9a-f.:]+$/D', $t['ip'])) {
-            $cmds[] = 'show route ' . $t['ip'] . ' table ' . ($t['af'] === 4 ? 'inet.0' : 'inet6.0') . ' active-path terse';
-        }
-    }
-    return $cmds ? implode('; ', $cmds) : null;
-}
-
 function lg_prefix_contains(string $prefix, string $ip): bool
 {
     [$net, $len] = array_pad(explode('/', $prefix, 2), 2, '');
@@ -501,13 +357,8 @@ function lg_prefix_contains(string $prefix, string $ip): bool
 function lg_render_mtr(array $r): string
 {
     [$main, $lookup] = array_pad(explode(LG_MTR_SEP, $r['res']['out'], 2), 2, '');
-    $routes = lg_parse_terse($lookup);
-    $hops = [];
-    foreach (explode("\n", $main) as $line) {
-        if (preg_match('/^\s*([0-9]{1,2})\.\s+(\S+)\s+([0-9.]+)%?\s+([0-9]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s+([0-9.]+)\s*$/D', $line, $m)) {
-            $hops[] = $m;
-        }
-    }
+    $routes = lg_parse_terse($lookup, $r['router'] ?? null);
+    $hops = (lg_driver($r['router'] ?? null)['parse_mtr'])($main);
     if (!$hops) {
         return lg_render_text($r);
     }
@@ -518,10 +369,10 @@ function lg_render_mtr(array $r): string
     $html .= '<div class="tw"><table><thead><tr><th class="num">#</th><th>Host</th><th>AS</th><th class="num">Loss</th>'
         . '<th class="num">Sent</th><th class="num">Last</th><th class="num">Avg</th><th class="num">Best</th>'
         . '<th class="num">Worst</th><th class="num">StDev</th></tr></thead><tbody>';
-    foreach ($hops as $m) {
-        $host = $m[2];
+    foreach ($hops as $x) {
+        $host = $x['host'];
         $as = '<span class="muted">—</span>';
-        $p = $host !== '???' ? lg_parse_target($host, false) : 'no';
+        $p = $host !== null ? lg_parse_target($host, false) : 'no';
         if (is_array($p)) {
             $best = null;
             foreach ($routes as $rt) {
@@ -537,14 +388,14 @@ function lg_render_mtr(array $r): string
                 $as = lg_tip('<span class="muted">—</span>', ['Reached through an internal route of AS59715 (' . $best['prefix'] . ').'], 'roa');
             }
         }
-        $loss = (float)$m[3];
-        $html .= '<tr><td class="num">' . (int)$m[1] . '</td>'
-            . '<td>' . ($host === '???' ? '<span class="muted">no reply</span>' : '<code>' . h($host) . '</code>') . '</td>'
+        $loss = $x['loss'];
+        $html .= '<tr><td class="num">' . $x['n'] . '</td>'
+            . '<td>' . ($host === null ? '<span class="muted">no reply</span>' : '<code>' . h($host) . '</code>') . '</td>'
             . '<td>' . $as . '</td>'
             . '<td class="num">' . ($loss > 0 ? '<strong>' . h(rtrim(rtrim(number_format($loss, 1, '.', ''), '0'), '.')) . '%</strong>' : '0%') . '</td>'
-            . '<td class="num">' . (int)$m[4] . '</td>';
-        foreach ([5, 6, 7, 8, 9] as $i) {
-            $html .= '<td class="num">' . ($host === '???' ? '—' : h($m[$i])) . '</td>';
+            . '<td class="num">' . $x['sent'] . '</td>';
+        foreach (['last', 'avg', 'best', 'worst', 'stdev'] as $k) {
+            $html .= '<td class="num">' . ($host === null ? '—' : h($x[$k])) . '</td>';
         }
         $html .= '</tr>';
     }
@@ -562,6 +413,7 @@ function lg_render_mtr(array $r): string
 function lg_render_guide(bool $open): string
 {
     $c = lg_cfg();
+    $d = lg_driver(); // la guida descrive la sintassi del driver generale
     $ex = function (string $t, string $q, string $rid = 'sbt', string $v = '4'): string {
         $url = '/?' . http_build_query(['r' => $rid, 't' => $t, 'q' => $q] + ($v === '6' ? ['v' => '6'] : []));
         return '<a href="' . h($url) . '" rel="nofollow"><code>' . h($q === '' ? 'run' : $q) . ($v === '6' ? ' (IPv6)' : '') . '</code></a>';
@@ -573,8 +425,8 @@ function lg_render_guide(bool $open): string
         ['bgp detail route', 'IPv4 or IPv6 address, or a prefix',
          'Every path of the best-matching route: state, AS path, origin, neighbor AS, BGP next hop (external neighbors only), local preference, MED, communities, RPKI state, ROA, age. An address returns the most specific route covering it; a prefix is matched exactly.',
          $ex('detail', '8.8.8.8') . ' ' . $ex('detail', '2a00:1450::/32')],
-        ['bgp route as-path-regex', 'Junos AS path regular expression',
-         'Routes whose AS path matches, from the IPv4 and IPv6 tables. AS numbers are separated by spaces; <code>^</code> and <code>$</code> anchor the start (the neighbor) and the end (the origin), <code>.</code> is any AS and <code>*</code> repeats the previous term. Allowed: digits, spaces and <code>^ $ . * + ? ( ) [ ] | -</code>, up to 64 characters, with at least one AS number.',
+        ['bgp route as-path-regex', $d['aspath_help'][0],
+         'Routes whose AS path matches, from the IPv4 and IPv6 tables. ' . $d['aspath_syntax'] . ' Allowed: digits, spaces and <code>^ $ . * + ? ( ) [ ] | -</code>, up to 64 characters, with at least one AS number.',
          $ex('aspath', '^6762 15169$') . ' ' . $ex('aspath', '.* 15169$')],
         ['bgp route as-path-number', 'AS number',
          'Routes whose AS path contains that AS anywhere (a shortcut for the regular expression <code>.* AS .*</code>).',

@@ -1,6 +1,6 @@
 # Fixtures
 
-Answers of the two routers, captured from production and used by `tests/run.php`:
+Answers of the two routers, which run Junos, captured from production and used by `tests/run.php`:
 
 - `*.json`: `show route ... detail | display json` and `show bgp summary | display json`;
 - `aspath*.txt`, `asn*.txt`, `mtr4-lookup.txt`: `show route ... terse`;
