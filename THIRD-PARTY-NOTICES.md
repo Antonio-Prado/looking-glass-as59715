@@ -56,7 +56,8 @@ SOFTWARE.
 
 ## Logos of the credits in the footer
 
-- Files: `public_html/credit-*.png`, named in `credits` in `app/config.php`
+- Files: `public_html/credit-*.png`, named in `credits` in `app/config.php`, and `docs/credits/*.png`, the same
+  images on a white background for `README.md`
 - What they are: the credits of the AS59715 installation, each a link to the site of who is named. They are
   marks of their owners, reduced to 56 pixels of height and otherwise unchanged; no licence of this project
   covers them, and another installation must not keep them.

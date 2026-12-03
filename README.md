@@ -1,30 +1,89 @@
-<p align="center"><img src="docs/logo/logo.svg" width="96" height="96" alt="The logo of the project: a magnifying glass with a command prompt in its lens"></p>
+<p align="center">
+  <a href="https://lg.as59715.net/"><img src="docs/logo/logo.svg" width="112" height="112" alt="The logo of the project: a magnifying glass with a command prompt in its lens"></a>
+</p>
 
-# The ultimate looking glass
+<h1 align="center">The ultimate looking glass</h1>
 
-A looking glass for network operators: BGP with RPKI and ASPA validation, path map, ping, traceroute and
-MTR, with a permanent link for every answer.
+<p align="center">
+  <b>Ask a border router what it sees, and get an answer you can read and share.</b><br>
+  BGP with RPKI and ASPA validation, a map of the path, ping, traceroute and MTR,<br>
+  with a permanent link for every answer.
+</p>
 
-It runs at **https://lg.as59715.net/**, the public looking glass of AS59715 (SBTAP, San Benedetto del
-Tronto and Ascoli Piceno, Italy). This repository holds the code that runs there, published so that anyone
-can read how the answers are produced, reuse what is useful and adapt it to their own routers.
+<p align="center">
+  <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/releases/latest"><img src="https://img.shields.io/github/v/release/Antonio-Prado/ultimate-looking-glass?label=release&color=1f5fbf" alt="Latest release"></a>
+  <a href="https://github.com/Antonio-Prado/ultimate-looking-glass/actions/workflows/tests.yml"><img src="https://github.com/Antonio-Prado/ultimate-looking-glass/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/licence-EUPL--1.2-1f5fbf" alt="Licence: EUPL-1.2"></a>
+  <img src="https://img.shields.io/badge/PHP-8.5-777bb4" alt="PHP 8.5">
+  <img src="https://img.shields.io/badge/accessibility-axe--core%20at%20every%20commit-1d7a43" alt="Accessibility: checked with axe-core at every commit">
+</p>
 
-The commands sent to a router and the reading of its answers are in one file, a driver. The Junos driver
-is included and is the one used in production; for another system you write your own, following
-`docs/drivers.md`.
+<p align="center">
+  <a href="https://lg.as59715.net/"><b>Try it live</b></a> &nbsp;·&nbsp;
+  <a href="#screenshots">Screenshots</a> &nbsp;·&nbsp;
+  <a href="#installing-it-for-your-own-network">Install it for your network</a> &nbsp;·&nbsp;
+  <a href="docs/drivers.md">Write a driver</a> &nbsp;·&nbsp;
+  <a href="#contributing-and-contact">Say hello</a>
+</p>
 
-What belongs to the network is not in the code: AS number, operator, logo, routers and the sentences
-about them are in `app/config.php`, the privacy and accessibility notes in `app/about.php`, and the files
-in `deploy/` carry placeholders for host name, user and folder. Using it for another network means editing
-those, not the code: see "Installing it for your own network" below.
+<p align="center">
+  <a href="https://lg.as59715.net/"><img src="docs/screenshots/home.png" width="820" alt="The home page: the logo and the title, the form with router, command and argument, and the footer with the logo of the operator, the sources of the data, the release in use and the row of credits"></a>
+</p>
 
-The page is in English. Code comments and the notes in `deploy/` are in Italian.
+## Hello
 
-![The looking glass: choice of router and command, and the argument field](docs/screenshots/home.png)
+This is the code behind **[lg.as59715.net](https://lg.as59715.net/)**, the public looking glass of AS59715
+(SBTAP, San Benedetto del Tronto and Ascoli Piceno, Italy). It is published so that anyone can read how the
+answers are produced, reuse what is useful, and run it for their own network.
+
+Go and try it: pick a router, pick a command, press Run. Nothing to install, nothing to sign up for.
+
+## Why you might like it
+
+- 🔎 **Eight commands, two clicks.** BGP summary, routes, AS path searches, ping, traceroute, MTR and an RPKI
+  check, each sent to the border router you choose.
+- ✅ **Validation you can read.** Every AS number comes with its name, its flag, the ROA validity of the
+  route and whether the AS has an ASPA object. A check that fails says "not checked", never a wrong "no".
+- 🗺️ **A map of the path.** Where the upstream itself says it learned the route. No address geolocation.
+- 🔗 **A link for every answer.** Each result gets a permanent address, kept for 365 days: paste it in a
+  ticket or in a chat, and the other person sees what you saw.
+- 🔒 **Made to face the Internet.** Fixed commands, a web process that cannot read the SSH key, limits per
+  visitor and per router, every output escaped.
+- ♿ **Light and accessible.** It works without JavaScript, makes no request to third parties and is checked
+  with axe-core at every commit, in light, dark and narrow.
+- 🧩 **Yours in a few files.** Your AS number, your routers, your logo and your credits are configuration,
+  not code. Routers that are not Junos plug in as drivers.
+
+## Screenshots
+
+Three saved results of the production site, measured on 2 December 2026. Select an image to see it full size; the
+home page is at the top of this page.
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/bgp-detail.png"><img src="docs/screenshots/bgp-detail.png" alt="bgp detail route for 8.8.8.8: the active path with AS path, flags, ASPA and ROA markers, communities, and the path map from San Benedetto del Tronto to Milano"></a>
+<br><b>bgp detail route</b>: every path with its attributes; for the active one, the map of where the upstream says it learned the route.
+</td>
+<td width="50%" valign="top">
+<a href="docs/screenshots/bgp-summary.png"><img src="docs/screenshots/bgp-summary.png" alt="bgp summary: one row per BGP session with neighbor AS, address family, state, time up and received, accepted and active prefixes"></a>
+<br><b>bgp summary</b>: the sessions the page is allowed to show, without neighbor addresses.
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+<a href="docs/screenshots/mtr.png"><img src="docs/screenshots/mtr.png" alt="icmp traceroute (mtr) to one.one.one.one: five hops with AS number, loss and round-trip times, and the permanent link to the result"></a>
+<br><b>icmp traceroute (mtr)</b>: loss and timings for each hop, with the AS of the covering route.
+</td>
+<td width="50%" valign="top">
+Every answer ends with its permanent link. A saved result says when and where it was measured, and shows the answer as it was then.
+</td>
+</tr>
+</table>
 
 ## What it does
 
-Eight commands, each sent to one of the two border routers:
+Eight commands, each sent to one of the border routers (two, at AS59715):
 
 | Command | What the router runs |
 |---|---|
@@ -56,106 +115,11 @@ makes no request to third parties. Accessibility is checked with axe-core at eve
 dark themes and at 420 pixels of width (see Tests); the few contrasts that axe-core cannot compute, such as
 the numbers on the path map, were checked by hand against WCAG 2.2 AA.
 
-## Screenshots
-
-Saved results of the production site, taken on 2 December 2026. Select an image to see it full size.
-
-<table>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/screenshots/bgp-detail.png"><img src="docs/screenshots/bgp-detail.png" alt="bgp detail route for 8.8.8.8: the active path with AS path, flags, ASPA and ROA markers, communities, and the path map from San Benedetto del Tronto to Milano"></a>
-<br><b>bgp detail route</b>: every path with its attributes; for the active one, the map of where the upstream says it learned the route.
-</td>
-<td width="50%" valign="top">
-<a href="docs/screenshots/bgp-summary.png"><img src="docs/screenshots/bgp-summary.png" alt="bgp summary: one row per BGP session with neighbor AS, address family, state, time up and received, accepted and active prefixes"></a>
-<br><b>bgp summary</b>: the sessions the page is allowed to show, without neighbor addresses.
-</td>
-</tr>
-<tr>
-<td width="50%" valign="top">
-<a href="docs/screenshots/mtr.png"><img src="docs/screenshots/mtr.png" alt="icmp traceroute (mtr) to one.one.one.one: five hops with AS number, loss and round-trip times, and the permanent link to the result"></a>
-<br><b>icmp traceroute (mtr)</b>: loss and timings for each hop, with the AS of the covering route.
-</td>
-<td width="50%" valign="top">
-Every answer ends with its permanent link. A saved result says when and where it was measured, and shows the answer as it was then.
-</td>
-</tr>
-</table>
-
-## How a query reaches a router
-
-```
-browser → reverse proxy → nginx → PHP-FPM pool (site user)
-        → sudo -n -u lgssh /usr/local/sbin/lg-runner <router> <type> <address>
-        → ssh (one persistent connection per router) → router, restricted user "lg"
-```
-
-- **Fixed commands.** `app/lg.php` validates the input (public addresses only, canonical form) and the
-  router's driver builds one of a fixed set of commands, checking again every value it puts in them. Host
-  names are resolved by the page; the runner receives only an address.
-- **The web process cannot read the SSH key.** The key belongs to a separate system user, `lgssh`. The site
-  user can only ask the runner through one sudo rule, and the runner validates everything again. Code
-  running as the site user gets those commands and nothing else.
-- **Restricted Junos user.** The login class in `deploy/junos-lg.set` denies configuration, shell, file,
-  request, ssh, telnet and every `show` other than `show route` and `show bgp summary`. A Junos class
-  cannot limit values and options or the `| save` pipes, which is why the key is kept away from the web
-  process. The notes in that file record what the class can and cannot do.
-- **One query at a time per router.** The routers limit SSH connections, so the looking glass keeps one
-  persistent connection per router and queues the queries.
-- **Limits.** 10 uncached queries per minute and 100 per hour per visitor (IPv6 counted per /64), 20 per
-  minute per router, 3 per minute and 30 per hour for AS path searches, a 60 second cache.
-- **Output is escaped.** Everything that comes from routers, DNS, RIPE, NLNOG, Routinator or the visitor is
-  escaped before it reaches the page, and the page is served with a Content-Security-Policy that allows
-  only the site's own script and style sheet. `tests/xss.php` puts hostile data in every such field and
-  reads the page with an HTML5 parser.
-- **Robots and AI.** Queries are for people. Clients that declare themselves as robots, crawlers or scripts
-  in their User-Agent can read the page and saved results but get a 403 when they try to run a query. AI
-  crawlers, assistants and agents get a 403 on every page. See `public_html/robots.txt`, `LG_ROBOT_RE` and
-  `LG_AI_NAMES` in `app/lg.php`. A client that presents itself as a browser passes; the limits above still
-  apply to it.
-- **Logging.** One JSON line per query: time, visitor address, router, command, argument, outcome. The page
-  says so, and the log is kept for 12 months.
-
-## Other network operating systems
-
-The commands sent to a router and the reading of its answers are in a driver, `app/drivers/<name>.php`,
-chosen per router in `app/config.php`. A driver returns plain rows (paths, sessions, hops) and the common
-code turns them into the page, so the views, the limits, the saved results and the checks are the same for
-every system.
-
-- `app/drivers/junos.php` is the included driver, used in production.
-- `docs/drivers.md` describes the contract, the rows, the rules a driver must follow and the steps to
-  write one.
-- `tests/driver.php` checks the contract and runs a second driver, written for an invented system with
-  answers in another format, through the same views.
-
-No other driver is included: only Junos has been tested on real routers.
-
-## Layout
-
-| Path | Content |
-|---|---|
-| `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `driver.php` (driver contract and loader) and `drivers/` (one file per network operating system), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job); `config.php` (the configuration: network, routers, limits) and `about.php` (the operator's privacy and accessibility notes) |
-| `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
-| `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder, with placeholders that `deploy/fill.sh` fills: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration; and the Junos login class |
-| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract), `identity.php` (the code with another network), `install.php` (your `app/config.php`) and `a11y.py` (accessibility); `config.php`, `about.php` and `assets/` are the configuration the tests use |
-| `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
-| `vendor/` | third-party data and licences |
-| `docs/` | the driver guide (`docs/drivers.md`), the drawing of the logo of the project (`docs/logo/logo.svg`) and the screenshots shown on this page |
-
-## Requirements
-
-- PHP 8.5 (CLI and FPM) with the ctype, curl, intl, mbstring and PDO SQLite extensions. The tests also
-  need dom, for `Dom\HTMLDocument`.
-- nginx, sudo, an OpenSSH client and systemd on the web server.
-- Routers reachable over SSH, running a system that has a driver. The Junos driver is included; for
-  another system see `docs/drivers.md`.
-- A Routinator instance for ROA validity and ASPA objects (`rpki_api` in `app/config.php`).
-
 ## Installing it for your own network
 
-Nothing in the code is edited. `deploy/README.md` is the guide: one list of steps, from your copy of this
-repository to a working page, each with the command that checks it. In short:
+You are welcome to run it for your own network, and you edit nothing in the code. **[`deploy/README.md`](deploy/README.md)
+is the guide**: one list of steps, from your copy of this repository to a working page, each with the command
+that checks it. In short:
 
 1. **Your network**, in your copy of the repository: `app/config.php` (AS number, operator, logo, texts and
    your routers), `app/about.php` (your privacy and accessibility notes), your logo in `public_html/`.
@@ -192,6 +156,99 @@ and twenty routers) and fails if a name of the fixture network appears in a page
 What this does not cover: a router that is not Junos needs a driver (`docs/drivers.md`); the places of the
 path map (`app/map.php`) are those that AS6762 declares with its communities; the examples of the guide
 name well-known addresses and one path through AS6762.
+
+### What you need
+
+- PHP 8.5 (CLI and FPM) with the ctype, curl, intl, mbstring and PDO SQLite extensions. The tests also
+  need dom, for `Dom\HTMLDocument`.
+- nginx, sudo, an OpenSSH client and systemd on the web server.
+- Routers reachable over SSH, running a system that has a driver. The Junos driver is included; for
+  another system see `docs/drivers.md`.
+- A Routinator instance for ROA validity and ASPA objects (`rpki_api` in `app/config.php`).
+
+## Credits
+
+The footer of the page can end with a row of credits (`credits` in `app/config.php`): logos with a label,
+each a link to the site of who is named. These are the credits of the AS59715 installation, which the
+repository carries as an example:
+
+<table>
+<tr><td>Member of</td><td><a href="https://www.ripe.net/"><img src="docs/credits/ripe-ncc-member.png" width="132" height="36" alt="RIPE NCC member"></a></td></tr>
+<tr><td>RPKI validation by</td><td><a href="https://nlnetlabs.nl/projects/routinator/"><img src="public_html/credit-routinator.png" width="28" height="28" alt="" align="middle"> <b>Routinator</b></a> &nbsp;and&nbsp; <a href="https://nicmx.github.io/FORT-validator/"><img src="docs/credits/fort.png" width="78" height="36" alt="Fort"></a></td></tr>
+<tr><td>Blackholing by</td><td><a href="https://www.openbgpd.org/"><img src="docs/credits/openbgpd.png" width="96" height="36" alt="OpenBGPD"></a> &nbsp;and&nbsp; <a href="https://bird.nic.cz/"><img src="docs/credits/bird.png" width="76" height="36" alt="BIRD"></a></td></tr>
+<tr><td>Bogon and UTRS sessions by</td><td><a href="https://www.team-cymru.com/"><img src="docs/credits/team-cymru.png" width="129" height="36" alt="Team Cymru"></a></td></tr>
+<tr><td>See also</td><td><a href="https://aspa.ping6.it/"><img src="public_html/credit-aspa-explorer.png" width="28" height="28" alt="" align="middle"> <b>ASPA Explorer</b></a></td></tr>
+</table>
+
+They are marks of their owners and statements about that network: another installation writes its own
+credits or removes the key (see [Licence](#licence)).
+
+## Under the hood
+
+For those who want to know how it is made before trusting it with their routers.
+
+### How a query reaches a router
+
+```
+browser → reverse proxy → nginx → PHP-FPM pool (site user)
+        → sudo -n -u lgssh /usr/local/sbin/lg-runner <router> <type> <address>
+        → ssh (one persistent connection per router) → router, restricted user "lg"
+```
+
+- **Fixed commands.** `app/lg.php` validates the input (public addresses only, canonical form) and the
+  router's driver builds one of a fixed set of commands, checking again every value it puts in them. Host
+  names are resolved by the page; the runner receives only an address.
+- **The web process cannot read the SSH key.** The key belongs to a separate system user, `lgssh`. The site
+  user can only ask the runner through one sudo rule, and the runner validates everything again. Code
+  running as the site user gets those commands and nothing else.
+- **Restricted Junos user.** The login class in `deploy/junos-lg.set` denies configuration, shell, file,
+  request, ssh, telnet and every `show` other than `show route` and `show bgp summary`. A Junos class
+  cannot limit values and options or the `| save` pipes, which is why the key is kept away from the web
+  process. The notes in that file record what the class can and cannot do.
+- **One query at a time per router.** The routers limit SSH connections, so the looking glass keeps one
+  persistent connection per router and queues the queries.
+- **Limits.** 10 uncached queries per minute and 100 per hour per visitor (IPv6 counted per /64), 20 per
+  minute per router, 3 per minute and 30 per hour for AS path searches, a 60 second cache.
+- **Output is escaped.** Everything that comes from routers, DNS, RIPE, NLNOG, Routinator or the visitor is
+  escaped before it reaches the page, and the page is served with a Content-Security-Policy that allows
+  only the site's own script and style sheet. `tests/xss.php` puts hostile data in every such field and
+  reads the page with an HTML5 parser.
+- **Robots and AI.** Queries are for people. Clients that declare themselves as robots, crawlers or scripts
+  in their User-Agent can read the page and saved results but get a 403 when they try to run a query. AI
+  crawlers, assistants and agents get a 403 on every page. See `public_html/robots.txt`, `LG_ROBOT_RE` and
+  `LG_AI_NAMES` in `app/lg.php`. A client that presents itself as a browser passes; the limits above still
+  apply to it.
+- **Logging.** One JSON line per query: time, visitor address, router, command, argument, outcome. The page
+  says so, and the log is kept for 12 months.
+
+### Other network operating systems
+
+The commands sent to a router and the reading of its answers are in a driver, `app/drivers/<name>.php`,
+chosen per router in `app/config.php`. A driver returns plain rows (paths, sessions, hops) and the common
+code turns them into the page, so the views, the limits, the saved results and the checks are the same for
+every system.
+
+- `app/drivers/junos.php` is the included driver, used in production.
+- `docs/drivers.md` describes the contract, the rows, the rules a driver must follow and the steps to
+  write one.
+- `tests/driver.php` checks the contract and runs a second driver, written for an invented system with
+  answers in another format, through the same views.
+
+No other driver is included: only Junos has been tested on real routers.
+
+### Layout
+
+| Path | Content |
+|---|---|
+| `app/` | the application: `lg.php` (requests, limits, runner, page), `commands.php` (commands, validation, rendering, guide), `driver.php` (driver contract and loader) and `drivers/` (one file per network operating system), `enrich.php` and `data.php` (AS names, ROA, ASPA, communities), `map.php`, `snapshots.php` (saved results), `refresh.php` (timer job); `config.php` (the configuration: network, routers, limits) and `about.php` (the operator's privacy and accessibility notes) |
+| `public_html/` | web root: `index.php`, style sheet, script, `robots.txt`, flags, map background |
+| `deploy/` | the installation guide (`deploy/README.md`) and the files installed outside the site folder, with placeholders that `deploy/fill.sh` fills: nginx virtual hosts (web server and reverse proxy), PHP-FPM pool, sudo rule, runner, systemd timer, SSH client configuration; and the Junos login class |
+| `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract), `identity.php` (the code with another network), `install.php` (your `app/config.php`) and `a11y.py` (accessibility); `config.php`, `about.php` and `assets/` are the configuration the tests use |
+| `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
+| `vendor/` | third-party data and licences |
+| `docs/` | the driver guide (`docs/drivers.md`), the drawing of the logo of the project (`docs/logo/logo.svg`) and the screenshots shown on this page |
+
+The page is in English. Code comments and the notes in `deploy/` are in Italian.
 
 ## Tests
 
@@ -260,7 +317,8 @@ sessions): any other installation must replace them with its own or delete the k
 
 ## Contributing and contact
 
-Reports and proposals are welcome: see `CONTRIBUTING.md` and `CODE_OF_CONDUCT.md`. For security problems
-see `SECURITY.md`.
+Reports, questions and proposals are welcome: open an [issue](https://github.com/Antonio-Prado/ultimate-looking-glass/issues), or read
+[`CONTRIBUTING.md`](CONTRIBUTING.md) and [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md) first if you want to send
+code. For security problems see [`SECURITY.md`](SECURITY.md).
 
-Contact: noc@as59715.net
+If you run it for your network, a line to say so would be a pleasure to read: noc@as59715.net
