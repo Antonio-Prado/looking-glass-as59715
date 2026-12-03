@@ -11,10 +11,15 @@ return [
     // da 'routers' più sotto e dal file 'about_file'; nel resto del codice non c'è il nome di nessuna rete.
     'asn'      => 59715,                    // numero di AS (intero): riconosce i vicini interni e le community proprie
     'operator' => 'SBTAP',                  // nome breve dell'operatore ('' = solo il numero di AS)
-    'home_url' => 'https://as59715.net/',   // sito dell'operatore: collegamento del logo ('' = logo senza collegamento)
-    // Logo in public_html/ ('src' vuoto = nessun logo): misure con cui è mostrato e misure del file, per le
-    // anteprime dei link. Il nome del file compare anche in public_html/robots.txt e nel file di nginx.
-    'logo'     => ['src' => '/logo-sbtap.png', 'width' => 52, 'height' => 52, 'file_width' => 60, 'file_height' => 60],
+    'home_url' => 'https://as59715.net/',   // sito dell'operatore: collegamento del suo logo ('' = logo senza collegamento)
+    // Logo dell'intestazione, in public_html/ ('src' vuoto = nessun logo): misure con cui è mostrato e misure del
+    // file, per le anteprime dei link. Il nome del file compare anche in public_html/robots.txt.
+    // logo-lg.png è il logo del progetto.
+    'logo'     => ['src' => '/logo-lg.png', 'width' => 52, 'height' => 52, 'file_width' => 120, 'file_height' => 120],
+    // Logo dell'operatore, in public_html/: a piè di pagina con il suo nome e il collegamento a 'home_url'.
+    // Facoltativo ('src' vuoto = niente): senza, il logo dell'intestazione vale come logo dell'operatore e ne
+    // porta nome e collegamento, come prima che questa chiave esistesse.
+    'operator_logo' => ['src' => '/logo-sbtap.png', 'width' => 32, 'height' => 32, 'file_width' => 60, 'file_height' => 60],
     'timezone' => 'Europe/Rome',            // fuso orario delle date mostrate
     // Frasi su ciò che il codice non può sapere della rete (testo semplice; '' = frase generica o nessuna):
     //   summary_note   sotto la tabella di bgp summary: quali sessioni si vedono

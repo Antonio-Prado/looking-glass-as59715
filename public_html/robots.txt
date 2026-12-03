@@ -221,5 +221,5 @@ Disallow: /
 User-agent: *
 Allow: /$
 Allow: /?id=
-Allow: /logo-sbtap.png
+Allow: /logo-lg.png
 Disallow: /

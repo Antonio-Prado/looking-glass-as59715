@@ -57,6 +57,7 @@ file_put_contents($about, "<?php\nreturn static fn(array \$c): array => ['access
 $other = [
     'asn' => 64500, 'operator' => 'Example Net', 'home_url' => 'https://example.net/', 'timezone' => 'UTC', 'texts' => [],
     'logo' => ['src' => '/logo.png', 'width' => 40, 'height' => 30, 'file_width' => 80, 'file_height' => 60],
+    'operator_logo' => ['src' => ''],   // qui il logo dell'intestazione è quello dell'operatore; più sotto le varianti
     'about_file' => $about,
     'routers' => [
         'north' => ['host' => 'rt-north', 'place' => 'Northtown', 'lon' => 1.0, 'lat' => 2.0],
@@ -146,6 +147,33 @@ foreach (['senza logo' => ['src' => ''], 'logo fuori dal sito' => ['src' => 'htt
     $p = $with(['logo' => $logo]);
     check(str_contains($p, '<header><div><h1>') && !str_contains($p, 'og:image') && !str_contains($p, 'onload'), "$what: nessun logo nell'intestazione né nelle anteprime");
 }
+// logo dell'operatore a piè di pagina: l'intestazione mostra allora il logo del looking glass
+$opl = ['src' => '/op.png', 'width' => 28, 'height' => 20, 'file_width' => 56, 'file_height' => 40];
+$p = $with(['operator_logo' => $opl]);
+check(str_contains($p, '<header><a class="logo" href="/" tabindex="-1" aria-hidden="true"><img src="/logo.png" alt="" width="40" height="30"></a><div><h1>'),
+    'con il logo dell\'operatore a piè di pagina: quello dell\'intestazione porta alla pagina vuota e non ha testo');
+check(str_contains($p, '<footer><p class="oplogo small"><a href="https://example.net/"><img src="/op.png" alt="" width="28" height="20"><span>Example Net – AS64500</span></a></p>')
+    && substr_count($p, 'href="https://example.net/"') === 1, 'logo dell\'operatore a piè di pagina: misure, nome e collegamento al sito');
+check(str_contains($p, '<meta property="og:image" content="https://lg.example.net/logo.png">') && str_contains($p, '<meta property="og:image:alt" content="Looking glass AS64500">'),
+    'con il logo dell\'operatore a piè di pagina: l\'immagine delle anteprime resta quella dell\'intestazione, con il nome del looking glass');
+$p = $with(['operator_logo' => ['src' => '/op.png']]);
+check(str_contains($p, '<img src="/op.png" alt="" width="32" height="32">'), 'logo dell\'operatore senza misure: 32 per 32');
+$p = $with(['operator_logo' => $opl, 'home_url' => '']);
+check(str_contains($p, '<footer><p class="oplogo small"><span class="op"><img src="/op.png" alt="" width="28" height="20"><span>Example Net – AS64500</span></span></p>')
+    && !str_contains($p, 'href="https://example.net/"'), 'logo dell\'operatore senza sito: immagine e nome senza collegamento');
+$p = $with(['operator_logo' => $opl, 'operator' => '']);
+check(str_contains($p, '<img src="/op.png" alt="" width="28" height="20"><span>AS64500</span>'), 'logo dell\'operatore senza nome: resta il numero di AS');
+$p = $with(['operator_logo' => $opl, 'logo' => ['src' => '']]);
+check(str_contains($p, '<header><div><h1>') && str_contains($p, '<p class="oplogo small"><a href="https://example.net/">') && !str_contains($p, 'og:image'),
+    'solo il logo dell\'operatore: a piè di pagina c\'è, nell\'intestazione e nelle anteprime niente');
+$none = $with([]);
+foreach (['senza' => ['src' => ''], 'fuori dal sito' => ['src' => 'https://example.org/x.png'], 'con altro' => ['src' => '/op.png" onload="x'], 'non elenco' => '/op.png', 'in una cartella' => ['src' => '/a/op.png']] as $what => $bad) {
+    check($with(['operator_logo' => $bad]) === $none, "logo dell'operatore $what: la pagina è quella senza, con il logo dell'intestazione che vale per l'operatore");
+}
+$unset = $other;
+unset($unset['operator_logo']);
+lg_cfg($unset);
+check(lg_page($home, null) === $none, 'configurazione senza la chiave operator_logo (com\'era fino alla 1.3.1): la pagina è la stessa di prima');
 // --- router: quanti se ne vogliono, con le chiavi che si vogliono
 $p = $with(['routers' => ['only' => ['host' => 'rt-only', 'place' => 'Onlytown']]] );
 check(substr_count($p, 'href="/?r=only&amp;') === 16 && !str_contains($p, 'r=north'), 'un solo router: tutti gli esempi sono suoi');

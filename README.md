@@ -141,7 +141,7 @@ No other driver is included: only Junos has been tested on real routers.
 | `tests/` | `run.php` (parsing, validation, limits, cache, runner, page), `xss.php` (HTML injection), `driver.php` (driver contract), `identity.php` (the code with another network), `install.php` (your `app/config.php`) and `a11y.py` (accessibility); `config.php`, `about.php` and `assets/` are the configuration the tests use |
 | `fixtures/` | router answers used by the tests (see `fixtures/README.md`) |
 | `vendor/` | third-party data and licences |
-| `docs/` | the driver guide (`docs/drivers.md`), the logo of the project (`docs/logo/`) and the screenshots shown on this page |
+| `docs/` | the driver guide (`docs/drivers.md`), the drawing of the logo of the project (`docs/logo/logo.svg`) and the screenshots shown on this page |
 
 ## Requirements
 
@@ -244,11 +244,12 @@ Licensed under the European Union Public Licence, version 1.2 (EUPL-1.2): see `L
 
 Third-party material keeps its own licence: see `THIRD-PARTY-NOTICES.md`.
 
-The SBTAP logo (`public_html/logo-sbtap.png` and `public_html/favicon.ico`) is not covered by the licence:
-it identifies AS59715 and must be replaced in any other installation (`logo` in `app/config.php`).
+The SBTAP logo (`public_html/logo-sbtap.png`, shown in the footer) is not covered by the licence: it
+identifies AS59715 and must be replaced or removed in any other installation (`operator_logo` in
+`app/config.php`).
 
-The logo of the project (`docs/logo/`) is covered by the licence like the code: an installation without a
-logo of its own may use it.
+The logo of the project (`public_html/logo-lg.png`, `public_html/favicon.ico` and the drawing in
+`docs/logo/logo.svg`) is covered by the licence like the code: an installation may keep it in the header.
 
 ## Contributing and contact
 

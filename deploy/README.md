@@ -124,15 +124,17 @@ shown, and neither is its item.
 
 ### A3. Logo, favicon and `robots.txt`
 
-- Replace `public_html/logo-sbtap.png` and `public_html/favicon.ico` with your own: they are the SBTAP
-  logo, which the licence does not cover. `deploy/mkico.py` builds a `favicon.ico` from PNG files of 16, 32
-  and 48 pixels.
-- Name your logo in `logo` in `app/config.php`, with the real size of the file.
-- Without a logo of your own you can use the one of the project, which the licence covers: copy
-  `docs/logo/logo-120.png` into `public_html/` (it is 120 by 120 pixels) and `docs/logo/favicon.ico` over
-  `public_html/favicon.ico`.
-- In `public_html/robots.txt` change the last `Allow:` line to the name of your logo (link previews read
-  it), and the comment in the first line, which names the site.
+The page shows two images, both named in `app/config.php` with the real size of their files:
+
+- `logo`, in the header: `public_html/logo-lg.png`, the logo of the project, which the licence covers. Keep
+  it, or put your own image in `public_html/` and name it there. `public_html/favicon.ico` is the same
+  drawing; `deploy/mkico.py` builds another one from PNG files of 16, 32 and 48 pixels.
+- `operator_logo`, in the footer, with the name of the operator and the link to `home_url`:
+  `public_html/logo-sbtap.png` is the SBTAP logo, which the licence does not cover. Replace it with your
+  own, or set its `src` to `''` (or delete the key) to show none. Without it the image of the header stands
+  for the operator: it carries the name of the operator and the link to `home_url`, as it did up to 1.3.1.
+- If you change the image of the header, change the last `Allow:` line of `public_html/robots.txt` to its
+  name (link previews read it). The comment in the first line of that file names the site: change it too.
 
 `public_html/world-v1.svg` is the background of the path map. Saved results embed its coordinates and its
 name: do not change the file. A different background needs a new name; `deploy/world_svg.py` generates it

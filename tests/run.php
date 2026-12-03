@@ -501,8 +501,12 @@ $_GET = [];
 check(lg_parse_host_or_ip('2001:4860:4860::8888', true, 4)['af'] === 6, 'un indirizzo IPv6 vale anche con la scelta IPv4');
 check(lg_parse_host_or_ip('dns.google', false, 6) === 'Invalid IP address or host name.', 'runner: niente nomi host anche in IPv6');
 
-// --- logo dell'operatore
-check(str_contains(lg_page(['r' => 'sbt', 't' => 'detail', 'q' => ''], null), '<a class="logo" href="https://as59715.net/" title="SBTAP – AS59715"><img src="/logo-test.png" alt="SBTAP – AS59715" width="52" height="52"></a>'), 'logo dell\'operatore nell\'intestazione, con il collegamento al suo sito');
+// --- logo del looking glass nell'intestazione, logo dell'operatore a piè di pagina
+$pgLogo = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => ''], null);
+check(str_contains($pgLogo, '<header><a class="logo" href="/" tabindex="-1" aria-hidden="true"><img src="/logo-test.png" alt="" width="52" height="52"></a><div><h1><a class="home" href="/"'),
+    'logo nell\'intestazione: porta alla pagina vuota come il titolo, senza ripeterne il collegamento a chi usa tastiera o lettore di schermo');
+check(str_contains($pgLogo, '<footer><p class="oplogo small"><a href="https://as59715.net/"><img src="/logo-test.png" alt="" width="32" height="32"><span>SBTAP – AS59715</span></a></p>')
+    && substr_count($pgLogo, 'href="https://as59715.net/"') === 1, 'logo dell\'operatore a piè di pagina, con il nome e il collegamento al suo sito');
 
 // --- pagina vuota: titolo e «New query»
 $home = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
@@ -568,7 +572,7 @@ $_SERVER['REMOTE_ADDR'] = TEST_ADDR;
 $pg = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
 $line = lg_render_build();
 $gh = fn(string $l): int => substr_count($l, '<a href="https://github.com/');   // voci del progetto
-check(str_contains($pg, $line) && strpos($pg, $line) > strpos($pg, '<footer>') && str_contains($pg, '/lg.css?v=15'), 'riga del progetto nel piè di pagina, foglio di stile nuovo');
+check(str_contains($pg, $line) && strpos($pg, $line) > strpos($pg, '<footer>') && str_contains($pg, '/lg.css?v=16'), 'riga del progetto nel piè di pagina, foglio di stile nuovo');
 check(str_contains($line, '<a href="' . $proj . '/releases/tag/v1.1.0" target="_blank" rel="noopener">Release <strong class="relver">v1.1.0</strong>'), 'riga del progetto: release con il suo collegamento');
 check(str_contains($line, '<a href="' . $proj . '/commit/3a853b5105f2aeb0f084c964408d86d7a034c1df" target="_blank" rel="noopener">Source 3a853b5@20261203095700<'), 'riga del progetto: commit con data in ora italiana');
 check(str_contains($line, '<a href="' . $proj . '" target="_blank" rel="noopener">Contribute<'), 'riga del progetto: collegamento per contribuire');
@@ -758,7 +762,7 @@ check(($mh['description'] ?? null) === lg_description() && ($mh['og:description'
 check(($mh['og:title'] ?? null) === 'Looking glass AS59715' && ($mh['og:url'] ?? null) === 'https://lg.as59715.net/' && ($mh['og:type'] ?? null) === 'website'
     && ($mh['og:image'] ?? null) === 'https://lg.as59715.net/logo-test.png' && ($mh['og:image:width'] ?? null) === '60' && ($mh['twitter:card'] ?? null) === 'summary'
     && !isset($mh['robots']), 'metadati: Open Graph della pagina iniziale, senza noindex');
-check(($mh['og:image:height'] ?? null) === '60' && ($mh['og:image:alt'] ?? null) === 'SBTAP – AS59715' && getimagesize(__DIR__ . '/assets/logo-test.png')[0] === 60, 'metadati: misure e testo del logo');
+check(($mh['og:image:height'] ?? null) === '60' && ($mh['og:image:alt'] ?? null) === 'Looking glass AS59715' && getimagesize(__DIR__ . '/assets/logo-test.png')[0] === 60, 'metadati: misure e testo del logo');
 $ms = $metaOf($saved);
 check(($ms['og:url'] ?? null) === lg_snap_url((string)$sid) && ($ms['robots'] ?? null) === 'noindex' && ($ms['author'] ?? null) === 'Antonio Prado', 'metadati: il risultato salvato dichiara il suo indirizzo permanente');
 check((bool)preg_match('~^Saved result: bgp detail route 8\.8\.8\.8, measured on \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ from \S+ \(.+\)\.$~', (string)($ms['description'] ?? '')) && ($ms['og:description'] ?? null) === ($ms['description'] ?? ''),
@@ -845,9 +849,24 @@ check(str_contains($js, 'navigator.clipboard') && !preg_match('/fetch\(|XMLHttpR
 
 // --- esempi dell'argomento per comando
 $pg = lg_page(['r' => 'sbt', 't' => 'aspath', 'q' => '', 'v' => '4'], null);
-check(str_contains($pg, 'placeholder="e.g. ^6762 15169$ or .* 15169$"') && str_contains($pg, '<span class="muted" id="qhint">(Junos AS path regular expression)</span>'), 'esempi e descrizione del comando scelto');
+check(str_contains($pg, 'placeholder="e.g. ^64496 64499$ or .* 64499$"') && str_contains($pg, '<span class="muted" id="qhint">(Junos AS path regular expression)</span>'), 'esempi e descrizione del comando scelto');
 check(substr_count($pg, ' data-ph="') === count(LG_TYPES) && substr_count($pg, ' data-host="1"') === 3, 'esempi per ogni voce del menu, nomi host solo per ping/trace/mtr');
 check(str_contains(lg_page(['r' => 'sbt', 't' => 'summary', 'q' => '', 'v' => '4'], null), 'placeholder="no argument needed"'), 'summary: nessun argomento');
+// gli esempi nel campo usano solo indirizzi, numeri di AS e nomi riservati alla documentazione (RFC 5737, 3849, 5398, 2606)
+foreach (lg_arg_help() as $t => [, $ph]) {
+    preg_match_all('~\b\d{1,3}(?:\.\d{1,3}){3}\b~', $ph, $m4);
+    preg_match_all('~\b[0-9a-f]{1,4}:[0-9a-f:]+~i', $ph, $m6);
+    preg_match_all('~\b(?:AS)?(\d{4,10})\b~', (string)preg_replace('~[0-9a-f:.]*[:.][0-9a-f:.]+(?:/\d+)?~i', ' ', $ph), $mas);
+    preg_match_all('~\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}\b~', (string)preg_replace('~^e\.g\. ~', '', $ph), $mh);
+    $bad = array_merge(
+        array_filter($m4[0], fn(string $a) => !preg_match('~^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$~D', $a)),
+        array_filter($m6[0], fn(string $a) => !str_starts_with(strtolower($a), '2001:db8:')),
+        array_filter($mas[1], fn(string $a) => !((int)$a >= 64496 && (int)$a <= 64511) && !((int)$a >= 65536 && (int)$a <= 65551)),
+        array_filter($mh[0], fn(string $a) => !preg_match('~^example\.(net|org|com)$~D', $a)),
+    );
+    check($bad === [], "esempi nel campo di $t: solo valori di documentazione (" . implode(', ', $bad) . ')');
+    check($t === 'summary' || $m4[0] !== [] || $m6[0] !== [] || $mas[1] !== [], "esempi nel campo di $t: almeno un indirizzo o un numero di AS");
+}
 foreach (array_keys(LG_TYPES) as $tt) {
     check(isset(LG_ARG_HELP[$tt]), "aiuto per $tt");
 }

@@ -15,6 +15,7 @@ return [
     'operator' => 'SBTAP',
     'home_url' => 'https://as59715.net/',
     'logo'     => ['src' => '/logo-test.png', 'width' => 52, 'height' => 52, 'file_width' => 60, 'file_height' => 60],
+    'operator_logo' => ['src' => '/logo-test.png', 'width' => 32, 'height' => 32, 'file_width' => 60, 'file_height' => 60],
     'timezone' => 'Europe/Rome',
     'texts' => [
         'summary_note'  => 'External BGP sessions with public AS numbers, the iBGP session between the two AS59715 border routers, '

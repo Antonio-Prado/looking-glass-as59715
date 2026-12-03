@@ -26,13 +26,13 @@ const LG_TYPES = [
 /** Per ogni comando: descrizione dell'argomento ed esempi nel campo (cambiano con il menu, via lg.js). */
 const LG_ARG_HELP = [
     'summary' => ['none', 'no argument needed'],
-    'detail'  => ['IPv4 or IPv6 address, or a prefix', 'e.g. 8.8.8.8, 2001:4860:4860::8888 or 2a00:1450::/32'],
-    'aspath'  => ['AS path regular expression', 'e.g. ^6762 15169$ or .* 15169$'],   // testo del driver: lg_arg_help()
-    'asn'     => ['AS number', 'e.g. AS15169'],
-    'ping'    => ['IP address or host name', 'e.g. 8.8.8.8, 2001:4860:4860::8888 or dns.google'],
-    'trace'   => ['IP address or host name', 'e.g. 1.1.1.1, 2606:4700:4700::1111 or one.one.one.one'],
-    'mtr'     => ['IP address or host name', 'e.g. 1.1.1.1, 2606:4700:4700::1111 or one.one.one.one'],
-    'rpki'    => ['prefix and origin AS', 'e.g. 8.8.8.0/24 AS15169'],
+    'detail'  => ['IPv4 or IPv6 address, or a prefix', 'e.g. 192.0.2.1, 2001:db8::1 or 2001:db8::/32'],
+    'aspath'  => ['AS path regular expression', 'e.g. ^64496 64499$ or .* 64499$'],   // testo del driver: lg_arg_help()
+    'asn'     => ['AS number', 'e.g. AS64496'],
+    'ping'    => ['IP address or host name', 'e.g. 192.0.2.1, 2001:db8::1 or example.net'],
+    'trace'   => ['IP address or host name', 'e.g. 198.51.100.1, 2001:db8::1 or example.net'],
+    'mtr'     => ['IP address or host name', 'e.g. 198.51.100.1, 2001:db8::1 or example.net'],
+    'rpki'    => ['prefix and origin AS', 'e.g. 192.0.2.0/24 AS64496'],
 ];
 
 /** Comandi che accettano un nome host (e quindi la scelta IPv4/IPv6). */
@@ -55,7 +55,7 @@ function lg_parse_aspath_regex(string $raw): array|string
 {
     $re = trim((string)preg_replace('/\s+/', ' ', $raw));
     if ($re === '') {
-        return 'Please enter an AS path regular expression, e.g. ^6762 15169$';
+        return 'Please enter an AS path regular expression, e.g. ^64496 64499$';
     }
     if (strlen($re) > 64) {
         return 'Regular expression too long (64 characters at most).';
@@ -72,7 +72,7 @@ function lg_parse_aspath_regex(string $raw): array|string
 function lg_parse_asn_input(string $raw): array|string
 {
     if (!preg_match('/^\s*(?:AS)?([0-9]{1,10})\s*$/iD', $raw, $m) || (int)$m[1] < 1 || (int)$m[1] > 4294967295) {
-        return 'Please enter an AS number, e.g. 15169 or AS15169.';
+        return 'Please enter an AS number, e.g. 64496 or AS64496.';
     }
     $asn = (int)$m[1];
     if (lg_asn_reserved($asn)) {
@@ -127,14 +127,14 @@ function lg_parse_rpki_input(string $raw): array|string
 {
     $parts = preg_split('/[\s,]+/', trim($raw)) ?: [];
     if (count($parts) !== 2) {
-        return 'Please enter a prefix and an origin AS, e.g. 8.8.8.0/24 AS15169.';
+        return 'Please enter a prefix and an origin AS, e.g. 192.0.2.0/24 AS64496.';
     }
     [$p, $a] = $parts;
     if (preg_match('/^(AS)?[0-9]+$/iD', $p) && str_contains($a, '/')) {
         [$p, $a] = [$a, $p];
     }
     if (!str_contains($p, '/')) {
-        return 'Please enter the prefix with its length, e.g. 8.8.8.0/24.';
+        return 'Please enter the prefix with its length, e.g. 192.0.2.0/24.';
     }
     $t = lg_parse_target($p, true);
     if (is_string($t)) {

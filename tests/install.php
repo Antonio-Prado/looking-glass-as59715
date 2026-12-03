@@ -39,7 +39,11 @@ $public = dirname(__DIR__) . '/public_html';
 
 // --- ogni chiave attesa c'è, con un valore dello stesso genere
 $kind = fn(mixed $v): string => is_int($v) || is_float($v) ? 'number' : gettype($v);
+$optional = ['operator_logo'];   // keys an installation may leave out
 foreach ($fixture as $k => $v) {
+    if (in_array($k, $optional, true) && !array_key_exists($k, $c)) {
+        continue;
+    }
     check(array_key_exists($k, $c), "config.php: the key '$k' is missing");
     if (array_key_exists($k, $c)) {
         check($kind($c[$k]) === $kind($v), "config.php: '$k' must be of type " . $kind($v) . ', it is ' . $kind($c[$k]));
@@ -105,6 +109,19 @@ if ($src !== '') {
         check(str_contains($rb, "\nAllow: " . $logo['src'] . "\n"), 'robots.txt: the line "Allow: ' . $logo['src'] . '" is missing; it lets link previews read the logo');
     }
 }
+// the logo of the operator, in the footer (optional)
+if (($c['operator_logo']['src'] ?? '') !== '') {
+    $op = lg_logo('operator_logo');
+    check($op !== null, "config.php: 'operator_logo' is not valid ('src' is a file in public_html/, for example '/operator.png')");
+    if ($op !== null) {
+        $size = @getimagesize($public . $op['src']);
+        check(is_array($size), 'operator_logo: the file public_html' . $op['src'] . ' does not exist or is not an image');
+        check(!is_array($size) || ($size[0] === $op['fw'] && $size[1] === $op['fh']),
+            'operator_logo: the size of the file (' . (is_array($size) ? $size[0] . 'x' . $size[1] : '?') . ") is not the one declared in 'file_width' and 'file_height'");
+    }
+} elseif (array_key_exists('operator_logo', $c)) {
+    check(is_array($c['operator_logo']), "config.php: 'operator_logo' must be a list like 'logo' (an empty 'src' means no logo of the operator)");
+}
 
 // --- sezioni dell'operatore
 $sections = lg_about_sections();
@@ -135,7 +152,7 @@ foreach ($rids as $rid) {
 //     provano una rete che non è più quella in produzione). Per ogni altra rete questo controllo non c'è.
 if (lg_asn() === $fixture['asn']) {
     foreach ($fixture as $k => $v) {
-        if (!in_array($k, ['logo', 'about_file'], true)) {
+        if (!in_array($k, ['logo', 'operator_logo', 'about_file'], true)) {
             check(($c[$k] ?? null) === $v, "fixture network: '$k' differs between app/config.php and tests/config.php");
         }
     }

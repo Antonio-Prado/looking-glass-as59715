@@ -951,15 +951,15 @@ function lg_one_or_many(string $one, string $many): string
 }
 
 /** Logo dell'operatore ('logo' in config.php): [indirizzo, larghezza e altezza mostrate, larghezza e altezza del file], o null. */
-function lg_logo(): ?array
+function lg_logo(string $key = 'logo'): ?array
 {
-    $l = lg_cfg()['logo'] ?? null;
+    $l = lg_cfg()[$key] ?? null;
     if (!is_array($l) || !is_string($l['src'] ?? null) || !preg_match('#^/[A-Za-z0-9._-]+\.(?:png|svg|jpg|webp)$#D', $l['src'])) {
         return null;
     }
     $n = static fn(mixed $v, int $d): int => is_int($v) && $v > 0 && $v <= 4096 ? $v : $d;
-    $w = $n($l['width'] ?? null, 52);
-    $h = $n($l['height'] ?? null, 52);
+    $w = $n($l['width'] ?? null, $key === 'logo' ? 52 : 32);
+    $h = $n($l['height'] ?? null, $key === 'logo' ? 52 : 32);
     return ['src' => $l['src'], 'w' => $w, 'h' => $h, 'fw' => $n($l['file_width'] ?? null, $w), 'fh' => $n($l['file_height'] ?? null, $h)];
 }
 
@@ -988,7 +988,7 @@ function lg_head_meta(string $title, array $req, ?array $saved = null): string
     $m .= '<meta name="description" content="' . h($desc) . '">';
     foreach (['og:type' => 'website', 'og:site_name' => 'Looking glass ' . lg_as(), 'og:title' => $title,
               'og:description' => $desc, 'og:url' => $url] + ($logo === null ? [] : ['og:image' => $home . ltrim($logo['src'], '/'),
-              'og:image:width' => (string)$logo['fw'], 'og:image:height' => (string)$logo['fh'], 'og:image:alt' => lg_network_name()]) as $k => $v) {
+              'og:image:width' => (string)$logo['fw'], 'og:image:height' => (string)$logo['fh'], 'og:image:alt' => lg_logo('operator_logo') === null ? lg_network_name() : 'Looking glass ' . lg_as()]) as $k => $v) {
         $m .= '<meta property="' . $k . '" content="' . h($v) . '">';
     }
     return $m . '<meta name="twitter:card" content="summary">';
@@ -1034,21 +1034,38 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         ? ' Contact: <a href="mailto:' . h($c['contact']) . '">' . h($c['contact']) . '</a>.'
         : '';
 
-    // logo dell'operatore, con il collegamento al suo sito se config.php lo indica ('home_url')
+    // Logo dell'intestazione ('logo') e logo dell'operatore a piè di pagina ('operator_logo', facoltativo).
+    // Senza 'operator_logo' quello dell'intestazione È il logo dell'operatore: ne porta il nome e, se config.php
+    // indica il suo sito ('home_url'), il collegamento. Con 'operator_logo' nome e collegamento passano a piè di
+    // pagina, e l'immagine dell'intestazione è il logo del looking glass: porta alla pagina vuota come il titolo
+    // che ha accanto, e per questo è fuori dall'ordine di tabulazione e nascosta ai lettori di schermo (lo stesso
+    // collegamento due volte di seguito, una delle quali senza testo, è solo rumore).
     $logo = lg_logo();
+    $opLogo = lg_logo('operator_logo');
+    $site = (string)($c['home_url'] ?? '');
+    $site = preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $site) ? $site : '';
     $logoHtml = '';
-    if ($logo !== null) {
+    if ($logo !== null && $opLogo !== null) {
+        $logoHtml = '<a class="logo" href="/" tabindex="-1" aria-hidden="true"><img src="' . h($logo['src']) . '" alt="" width="'
+            . $logo['w'] . '" height="' . $logo['h'] . '"></a>';
+    } elseif ($logo !== null) {
         $img = '<img src="' . h($logo['src']) . '" alt="' . h(lg_network_name()) . '" width="' . $logo['w'] . '" height="' . $logo['h'] . '">';
-        $site = (string)($c['home_url'] ?? '');
-        $logoHtml = preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $site)
+        $logoHtml = $site !== ''
             ? '<a class="logo" href="' . h($site) . '" title="' . h(lg_network_name()) . '">' . $img . '</a>'
             : '<span class="logo">' . $img . '</span>';
+    }
+    // a piè di pagina: immagine e nome dell'operatore in un solo collegamento (il nome è il testo: l'immagine non ne ha)
+    $opHtml = '';
+    if ($opLogo !== null) {
+        $in = '<img src="' . h($opLogo['src']) . '" alt="" width="' . $opLogo['w'] . '" height="' . $opLogo['h'] . '">'
+            . '<span>' . h(lg_network_name()) . '</span>';
+        $opHtml = '<p class="oplogo small">' . ($site !== '' ? '<a href="' . h($site) . '">' . $in . '</a>' : '<span class="op">' . $in . '</span>') . '</p>';
     }
 
     return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . '</title>' . $robots . lg_head_meta($title, $req, $opt['saved'] ?? null)
-        . '<link rel="stylesheet" href="/lg.css?v=15"><script src="/lg.js?v=3" defer></script></head><body><main>'
+        . '<link rel="stylesheet" href="/lg.css?v=16"><script src="/lg.js?v=3" defer></script></head><body><main>'
         . '<header>' . $logoHtml
         . '<div><h1><a class="home" href="/" title="New query">Looking glass <span class="brand">' . lg_as() . '</span></a></h1>'
         . '<p>BGP routes, ping and traceroute from the ' . lg_as() . ' border ' . lg_one_or_many('router', 'routers') . '.</p></div></header>'
@@ -1072,7 +1089,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         . ($opt['html'] ?? ($result !== null ? lg_render_result($result) : ''))
         . (isset($opt['snap']) ? lg_render_share($opt['snap']) : '')
         . lg_render_guide(isset($opt['about']))   // chiusa (decisione del proprietario, 2026-12-01); aperta solo da /?about=…
-        . '<footer>' . ($contact !== '' ? '<p class="small muted">' . ltrim($contact) . '</p>' : '')
+        . '<footer>' . $opHtml . ($contact !== '' ? '<p class="small muted">' . ltrim($contact) . '</p>' : '')
         // avviso sul log delle domande (decisione del proprietario, 2026-12-01; conservazione da logrotate)
         . (($c['query_log'] ?? '') !== '' ? '<p class="small muted">Queries and the requesting IP address are logged '
             . 'for security and abuse prevention and kept for 12 months.</p>' : '')

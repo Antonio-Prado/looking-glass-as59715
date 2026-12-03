@@ -318,7 +318,7 @@ function lg_junos_trace_enrich(string $escaped, callable $asn): string
 return [
     'name'          => 'Junos',
     'types'         => ['summary', 'route', 'aspath', 'asn', 'ping', 'trace', 'mtr'],
-    'aspath_help'   => ['Junos AS path regular expression', 'e.g. ^6762 15169$ or .* 15169$'],
+    'aspath_help'   => ['Junos AS path regular expression', 'e.g. ^64496 64499$ or .* 64499$'],
     'aspath_syntax' => 'AS numbers are separated by spaces; <code>^</code> and <code>$</code> anchor the start (the neighbor) and the end (the origin), '
         . '<code>.</code> is any AS and <code>*</code> repeats the previous term.',
     'table'         => lg_junos_table(...),

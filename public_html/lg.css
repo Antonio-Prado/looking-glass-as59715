@@ -66,6 +66,11 @@ td code { white-space: nowrap; }
 .legend table { width: auto; margin-top: .5rem; }
 .legend td { padding: .2rem 1rem .2rem 0; border: 0; }
 footer { margin-top: 2rem; }
+/* logo e nome dell'operatore, primo elemento del piè di pagina */
+.oplogo { margin: 0 0 .75rem; }
+.oplogo a, .oplogo .op { display: inline-flex; align-items: center; gap: .6rem; color: inherit; font-weight: 600; text-decoration: none; }
+.oplogo a:hover span, .oplogo a:focus-visible span { text-decoration: underline; }
+.oplogo img { flex: none; border-radius: 4px; }
 
 /* AS, community, ROA: tooltip solo CSS (hover e focus/tocco) */
 .tip { position: relative; display: inline-block; cursor: help; border-radius: 4px; }
@@ -122,7 +127,7 @@ ul.vrps li { margin: .15rem 0; }
 .ver label { display: inline-flex; align-items: center; cursor: pointer; }
 .ver input { accent-color: var(--accent); margin-right: .3rem; }
 
-/* logo SBTAP nell'intestazione */
+/* logo nell'intestazione */
 main > header { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
 main > header p { margin-bottom: 0; }
 main > header .logo { flex: none; line-height: 0; }
