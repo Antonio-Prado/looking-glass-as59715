@@ -71,6 +71,13 @@ return [
     'snapshot_days'  => 365,
     'public_url'     => 'https://lg.as59715.net/',
 
+    // Progetto su GitHub, mostrato a piè di pagina ('' = nessuna riga). Release e commit in uso non stanno
+    // nel codice: li scrive chi installa in 'build_file', dopo aver pubblicato il commit, come
+    // {"release":"1.1.0","commit":"<40 cifre esadecimali>","date":"2026-12-03T09:57:00+01:00"}.
+    // Senza il file, o con valori non validi, la riga mostra solo il collegamento al progetto.
+    'project_url' => 'https://github.com/Antonio-Prado/ultimate-looking-glass',
+    'build_file'  => $base . '/build.json',
+
     // Indirizzo per le segnalazioni mostrato a piè di pagina ('' = nessuno).
     'contact' => 'noc@as59715.net',
 

@@ -16,7 +16,9 @@ const XSS_TAGS = ['html', 'head', 'meta', 'title', 'link', 'script', 'body', 'ma
     'section', 'code', 'pre', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'strong', 'br', 'dl', 'dt', 'dd',
     'ul', 'ol', 'li', 'details', 'summary', 'footer', 'figure', 'svg', 'image', 'path', 'circle', 'text'];
 /** Indirizzi ammessi in href, src e action: percorsi del sito, il sito di AS59715, la casella del NOC. */
-const XSS_URL_OK = '~^(?:/(?![/\\\\])\S*|https://as59715\.net/|https://lg\.as59715\.net/\S*|mailto:noc@as59715\.net)$~D';
+// gli indirizzi del progetto su GitHub (riga a piè di pagina) sono ammessi solo in tre forme: progetto, release, commit
+const XSS_URL_OK = '~^(?:/(?![/\\\\])\S*|https://as59715\.net/|https://lg\.as59715\.net/\S*|mailto:noc@as59715\.net'
+    . '|https://github\.com/Antonio-Prado/ultimate-looking-glass(?:/releases/tag/v[0-9]+\.[0-9]+\.[0-9]+|/commit/[0-9a-f]{40})?)$~D';
 
 /** Difetti trovati leggendo l'HTML come lo legge un browser. Lista vuota = nessuna iniezione. */
 function xss_findings(string $html, bool $fragment = true): array
@@ -365,6 +367,18 @@ foreach ($ALL as $pname => $p) {
         probe('risultato salvato', $pname, $p, lg_page($rq, null, ['saved' => $s, 'html' => $s['html'], 'snap' => $s['id']]), false);
     }
     probe('risultato salvato', $pname, $p, lg_render_saved_note(['router' => $p, 'command' => $p, 'query' => $p, 'ver' => $p, 't' => time(), 'id' => $p]), true);
+
+    // riga del progetto a piè di pagina: release, commit e data dichiarati da chi installa (file build.json)
+    foreach ([['release' => $p, 'commit' => $p, 'date' => $p], ['release' => '1.1.0' . $p, 'commit' => str_repeat('a', 40) . $p, 'date' => '2026-12-03T08:57:00Z' . $p],
+              ['release' => [$p], 'commit' => [$p => $p], $p => $p]] as $build) {
+        file_put_contents($tmp . '/build.json', $jenc($build));
+        $line = lg_render_build();
+        probe('riga del progetto', $pname, $p, $line, true);
+        check(substr_count($line, '<a ') === 1 && !str_contains($line, 'Release') && !str_contains($line, 'Source'), "riga del progetto: valori ostili scartati ($pname)");
+    }
+    file_put_contents($tmp . '/build.json', $p);
+    probe('riga del progetto', $pname, $p, lg_page($req, null), false);
+    @unlink($tmp . '/build.json');
 
     // nome e paese dell'AS (RIPE), descrizione della community (NLNOG), fonti a piè di pagina
     probe('nome AS, community, fonti', $pname, $p, lg_render_asn($evilAs) . lg_render_aspath("$evilAs $p I")

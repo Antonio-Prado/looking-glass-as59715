@@ -196,3 +196,11 @@ input[aria-invalid="true"] { border-color: var(--bh-fg); box-shadow: 0 0 0 1px v
 .pathmap li::before { content: counter(pm); position: absolute; left: 0; top: .15rem; width: 1.5rem; height: 1.5rem; border-radius: 50%;
   background: var(--accent); color: #fff; font-weight: 700; font-size: .8rem; line-height: 1.5rem; text-align: center; }
 @media (prefers-color-scheme: dark) { .pm-n { fill: #0d1117; } .pathmap li::before { color: #0d1117; } }
+
+/* Riga del progetto a piè di pagina: release, commit in uso, contributi (come negli altri siti della famiglia) */
+.build { margin: .75rem 0 0; }
+.build .item { white-space: nowrap; }
+.build .item + .item::before { content: "·"; content: "·" / ""; margin: 0 .5em; }
+.build a { color: inherit; }
+.build .relver { font-weight: 700; padding: 0 .4em; border-radius: 4px; color: var(--fg); background: var(--code);
+  box-shadow: 0 0 0 1px var(--line); }

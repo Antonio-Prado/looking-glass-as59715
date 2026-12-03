@@ -779,6 +779,52 @@ function lg_render_result(array $r): string
     return $html . '</section>';
 }
 
+/** Release e commit in uso, scritti da chi installa in 'build_file' (vedi config.php). Solo valori ben formati. */
+function lg_build_info(): array
+{
+    $file = lg_cfg()['build_file'] ?? '';
+    $raw = is_string($file) && $file !== '' && is_file($file) ? @file_get_contents($file, false, null, 0, 4096) : false;
+    $j = is_string($raw) ? json_decode($raw, true, 4) : null;
+    $j = is_array($j) ? $j : [];
+    $release = is_string($j['release'] ?? null) && preg_match('/^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,4}$/D', $j['release']) ? $j['release'] : null;
+    $commit = is_string($j['commit'] ?? null) && preg_match('/^[0-9a-f]{40}$/D', $j['commit']) ? $j['commit'] : null;
+    $when = null;
+    if ($commit !== null && is_string($j['date'] ?? null) && preg_match('/^[0-9T:+Z.\-]{10,35}$/D', $j['date'])) {
+        try {
+            $when = (new DateTimeImmutable($j['date']))->setTimezone(new DateTimeZone('Europe/Rome'))->format('YmdHis');
+        } catch (Exception) {
+            $when = null;
+        }
+    }
+    return ['release' => $release, 'commit' => $commit, 'when' => $when];
+}
+
+/**
+ * Riga del progetto a piè di pagina: release, commit in uso, collegamento per contribuire.
+ * Release e commit compaiono solo se 'build_file' li dichiara; senza 'project_url' la riga non c'è.
+ */
+function lg_render_build(): string
+{
+    $project = rtrim((string)(lg_cfg()['project_url'] ?? ''), '/');
+    if (!preg_match('#^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~/-]*)?$#D', $project)) {
+        return '';
+    }
+    $b = lg_build_info();
+    // ogni collegamento si apre in una nuova scheda, e chi usa un lettore di schermo lo sa (WCAG G201)
+    $link = fn(string $href, string $inner): string => '<span class="item"><a href="' . h($href) . '" target="_blank" rel="noopener">'
+        . $inner . '<span class="sr"> (opens in a new tab)</span></a></span>';
+    $items = [];
+    if ($b['release'] !== null) {
+        $items[] = $link($project . '/releases/tag/v' . $b['release'], 'Release <strong class="relver">v' . h($b['release']) . '</strong>');
+    }
+    if ($b['commit'] !== null) {
+        $items[] = $link($project . '/commit/' . $b['commit'], 'Source ' . h(substr($b['commit'], 0, 7)) . ($b['when'] !== null ? '@' . h($b['when']) : ''));
+    }
+    $items[] = $link($project, 'Contribute');
+    // lo spazio tra le voci permette di andare a capo sugli schermi stretti; i separatori li disegna il CSS
+    return '<p class="build small muted">' . implode(' ', $items) . '</p>';
+}
+
 /**
  * $opt: html = risultato già reso; snap = id del risultato salvato (riquadro del link);
  * saved = risultato salvato aperto con ?id= (riquadro «Saved result»); missing = id inesistente o scaduto.
@@ -865,7 +911,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
     return '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         . '<meta name="viewport" content="width=device-width,initial-scale=1">'
         . '<title>' . h($title) . '</title>' . $robots . lg_head_meta($title, $req, $opt['saved'] ?? null)
-        . '<link rel="stylesheet" href="/lg.css?v=13"><script src="/lg.js?v=3" defer></script></head><body><main>'
+        . '<link rel="stylesheet" href="/lg.css?v=14"><script src="/lg.js?v=3" defer></script></head><body><main>'
         . '<header><a class="logo" href="https://as59715.net/" title="SBTAP – AS59715">'
         . '<img src="/logo-sbtap.png" alt="SBTAP – AS59715" width="52" height="52"></a>'
         . '<div><h1><a class="home" href="/" title="New query">Looking glass <span class="brand">AS59715</span></a></h1>'
@@ -894,7 +940,7 @@ function lg_page(array $req, ?array $result, array $opt = []): string
         // avviso sul log delle domande (decisione del proprietario, 2026-12-01; conservazione da logrotate)
         . (($c['query_log'] ?? '') !== '' ? '<p class="small muted">Queries and the requesting IP address are logged '
             . 'for security and abuse prevention and kept for 12 months.</p>' : '')
-        . lg_render_sources() . '</footer>'
+        . lg_render_sources() . lg_render_build() . '</footer>'
         . '</main></body></html>';
 }
 

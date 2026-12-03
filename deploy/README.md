@@ -66,6 +66,9 @@ routers usually limit the number and the rate of SSH connections for everybody.
    - `client_limits`, `router_limits`, `heavy_limits`, `cache_ttl` and the timeouts;
    - `rpki_api`: the Routinator instance;
    - `public_url`, `contact`, `author`;
+   - `project_url`: the repository linked at the bottom of the page (`''` removes the line). If you run a
+     modified copy, point it to your own repository. The release and the commit in use are not in the
+     code: they are read from `SITE/build.json` (`build_file`), see “Updating”;
    - `feeds`, `feeds_disabled`, `feed_sources`, `blackhole_community`, `summary_ibgp_peers`,
      `summary_show_asn` and `summary_labels` describe AS59715 and its blackhole service: empty or replace
      them.
@@ -163,6 +166,18 @@ writable by the site user. If the retention changes, change the sentence in the 
 
 - **Code:** copy `app/*.php` as root. When `public_html/lg.css` or `public_html/lg.js` change, raise the
   `?v=` number in `app/lg.php`, because browsers and proxies keep the old file.
+- **Release and commit shown in the page:** the last line of the page reads “Release · Source · Contribute”.
+  Release and commit come from `SITE/build.json`, written by hand after each update, readable by the site
+  user:
+
+  ```json
+  {"release": "1.2.0", "commit": "<the 40 hexadecimal digits of the commit>", "date": "2026-12-03T10:30:00+01:00"}
+  ```
+
+  `release` is the version without the `v`, `date` the date of the commit; the page shows it in the
+  Europe/Rome time zone. Every value is optional and is checked: one that is missing or not valid hides
+  its item, and without the file the line is only “Contribute”. Update the file with the code, or the
+  page will name an old commit.
 - **Saved results:** `SITE/var/snapshots.sqlite` uses write-ahead logging. Open it only as the site user:
   side files created by another user would block the application.
 - **Routers:** after a change to the BGP configuration that alters the answers (add-path, multipath, path

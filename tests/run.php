@@ -9,6 +9,11 @@ putenv('LG_BASE=' . $tmp);
 require __DIR__ . '/../app/lg.php';
 date_default_timezone_set('Europe/Rome');
 
+// Release e commit dichiarati da chi installa: così tutte le pagine prodotte qui (e lette dalla verifica di
+// accessibilità) hanno la riga del progetto completa. La data è in UTC: la pagina la mostra in ora italiana.
+$BUILD = ['release' => '1.1.0', 'commit' => '3a853b5105f2aeb0f084c964408d86d7a034c1df', 'date' => '2026-12-03T08:57:00Z'];
+file_put_contents($tmp . '/build.json', json_encode($BUILD));
+
 $fix = $argv[1] ?? __DIR__ . '/../fixtures';
 $outDir = $argv[2] ?? $tmp . '/html';
 @mkdir($outDir, 0755, true);
@@ -550,6 +555,41 @@ check($b['status'] === 200 && $b['error'] === null && $b['ua'] === 'Test/1.0', '
 unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_USER_AGENT']);
 
 check(str_contains(lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null), 'Queries and the requesting IP address are logged for security and abuse prevention and kept for 12 months.'), 'avviso del log nel piè di pagina');
+
+// --- riga del progetto a piè di pagina (release, commit in uso, contributi)
+$proj = 'https://github.com/Antonio-Prado/ultimate-looking-glass';
+$pg = lg_page(['r' => 'sbt', 't' => 'detail', 'q' => '', 'v' => '4'], null);
+$line = lg_render_build();
+check(str_contains($pg, $line) && strpos($pg, $line) > strpos($pg, '<footer>') && str_contains($pg, '/lg.css?v=14'), 'riga del progetto nel piè di pagina, foglio di stile nuovo');
+check(str_contains($line, '<a href="' . $proj . '/releases/tag/v1.1.0" target="_blank" rel="noopener">Release <strong class="relver">v1.1.0</strong>'), 'riga del progetto: release con il suo collegamento');
+check(str_contains($line, '<a href="' . $proj . '/commit/3a853b5105f2aeb0f084c964408d86d7a034c1df" target="_blank" rel="noopener">Source 3a853b5@20261203095700<'), 'riga del progetto: commit con data in ora italiana');
+check(str_contains($line, '<a href="' . $proj . '" target="_blank" rel="noopener">Contribute<'), 'riga del progetto: collegamento per contribuire');
+check(substr_count($line, '<span class="item">') === 3 && substr_count($line, '<span class="sr"> (opens in a new tab)</span></a>') === 3, 'riga del progetto: tre voci, ognuna avvisa della nuova scheda');
+$only = function (array|string|null $build) use ($tmp): string {
+    if ($build === null) {
+        @unlink($tmp . '/build.json');
+    } else {
+        file_put_contents($tmp . '/build.json', is_string($build) ? $build : json_encode($build));
+    }
+    return lg_render_build();
+};
+foreach ([
+    'file assente' => null, 'file vuoto' => '', 'non è JSON' => '{release: 1.1.0}', 'JSON di altro tipo' => '"1.1.0"', 'elenco' => '["1.1.0"]',
+    'release incompleta' => ['release' => '1.1'], 'release con v' => ['release' => 'v1.1.0'], 'release numero' => ['release' => 1.1],
+    'release con a capo' => ['release' => "1.1.0\n"], 'commit corto' => ['commit' => '3a853b5'], 'commit maiuscolo' => ['commit' => strtoupper($BUILD['commit'])],
+    'commit con altro' => ['commit' => $BUILD['commit'] . '"'], 'solo la data' => ['date' => $BUILD['date']], 'file enorme' => str_repeat(' ', 5000) . json_encode($BUILD),
+] as $what => $build) {
+    $l = $only($build);
+    check(substr_count($l, '<span class="item">') === 1 && str_contains($l, '>Contribute<') && !str_contains($l, 'Release') && !str_contains($l, 'Source'), "riga del progetto, $what: resta solo il collegamento al progetto");
+}
+$l = $only(['release' => '10.20.30']);
+check(str_contains($l, '/releases/tag/v10.20.30"') && !str_contains($l, 'Source') && substr_count($l, '<span class="item">') === 2, 'riga del progetto: solo la release');
+foreach (['senza data' => [], 'data non valida' => ['date' => 'ieri'], 'data impossibile' => ['date' => '2026-13-45T99:99:99Z'], 'data non testo' => ['date' => 20261203]] as $what => $more) {
+    $l = $only(['commit' => $BUILD['commit']] + $more);
+    check(str_contains($l, '>Source 3a853b5<') && !str_contains($l, '@') && !str_contains($l, 'Release'), "riga del progetto, $what: commit senza data");
+}
+check(str_contains($only(['commit' => $BUILD['commit'], 'date' => '2026-07-01T12:00:00+00:00']), 'Source 3a853b5@20260701140000<'), 'riga del progetto: ora legale');
+$only($BUILD);
 
 // --- risultati salvati (indirizzo permanente)
 $req = ['r' => 'sbt', 't' => 'detail', 'q' => '8.8.8.8', 'v' => '4'];
