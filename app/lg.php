@@ -154,7 +154,7 @@ function lg_parse_target(string $raw, bool $allowPrefix): array|string
             return $ip . ($len === null ? '' : "/$len") . ' is reserved for documentation: it only shows the format. Enter a routable '
                 . ($len === null ? 'address.' : 'prefix.');
         }
-        return 'Only public addresses are allowed.';
+        return 'Only routable addresses are allowed.';
     }
     return ['ip' => $ip, 'len' => $len, 'af' => $af];
 }

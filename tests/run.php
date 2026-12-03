@@ -100,7 +100,7 @@ foreach ([['192.0.2.1', false, '192.0.2.1', 'address'], [' 198.51.100.1 ', false
     check(lg_parse_target($in, $pfx) === $docMsg($canon, $what), 'documentazione: ' . json_encode($in));
 }
 foreach (['10.0.0.1', '192.0.2.0/23', '192.0.0.0/22', '2001:db8::/31', '224.0.0.1', '127.0.0.1', '100.64.1.1', 'fe80::1', '192.0.3.1'] as $in) {
-    check(lg_parse_target($in, true) === ($in === '192.0.3.1' ? ['ip' => '192.0.3.1', 'len' => null, 'af' => 4] : 'Only public addresses are allowed.'), 'non di documentazione: ' . $in);
+    check(lg_parse_target($in, true) === ($in === '192.0.3.1' ? ['ip' => '192.0.3.1', 'len' => null, 'af' => 4] : 'Only routable addresses are allowed.'), 'non di documentazione: ' . $in);
 }
 foreach (['AS64496' => 64496, '64511' => 64511, 'as65536' => 65536, '65551' => 65551] as $in => $docAs) {
     check(lg_parse_asn_input((string)$in) === "AS$docAs is reserved for documentation: it only shows the format. Enter a public AS number.", 'AS di documentazione: ' . $in);
@@ -108,7 +108,7 @@ foreach (['AS64496' => 64496, '64511' => 64511, 'as65536' => 65536, '65551' => 6
 foreach (['23456', '64512', '65535', '65552', '4200000000'] as $in) {
     check(lg_parse_asn_input($in) === ($in === '65552' ? ['kind' => 'asn', 'asn' => 65552] : 'Private and reserved AS numbers are not allowed.'), 'AS non di documentazione: ' . $in);
 }
-check(str_contains((string)file_get_contents(__DIR__ . '/../app/commands.php'), 'Only routable addresses and public AS numbers are accepted.'), 'guida: la riga dei limiti dice routable');
+check(str_contains((string)file_get_contents(__DIR__ . '/../app/commands.php'), 'Only addresses routable on the Internet and public AS numbers are accepted.'), 'guida: la riga dei limiti dice routable');
 check(lg_parse_rpki_input('192.0.2.0/24 AS64496') === $docMsg('192.0.2.0/24', 'prefix') && str_starts_with((string)lg_parse_rpki_input('AS64496 8.8.8.0/24'), 'AS64496 is reserved for documentation')
     && lg_parse_host_or_ip('2001:db8::1', true, 6) === $docMsg('2001:db8::1', 'address'), 'documentazione: rpki e ping');
 
@@ -662,7 +662,7 @@ $lines = file("$tmp/log/access_queries.log", FILE_IGNORE_NEW_LINES);
 $a = json_decode($lines[0] ?? '', true);
 $b = json_decode($lines[1] ?? '', true);
 check(count($lines) === 2 && is_array($a) && is_array($b), 'log: una riga JSON per domanda');
-check($a['client'] === '2001:db8::77' && $a['router'] === 'ap' && $a['command'] === 'ping' && $a['status'] === 400 && $a['ms'] === 12 && str_contains($a['error'], 'public'), 'log: client, router, comando, esito, durata, errore');
+check($a['client'] === '2001:db8::77' && $a['router'] === 'ap' && $a['command'] === 'ping' && $a['status'] === 400 && $a['ms'] === 12 && str_contains($a['error'], 'routable'), 'log: client, router, comando, esito, durata, errore');
 check($a['query'] === "10.0.0.1\"<x>\n" && !str_contains($lines[0], "\n"), 'log: argomento ostile codificato su una riga');
 check($b['status'] === 200 && $b['error'] === null && $b['ua'] === 'Test/1.0', 'log: domanda riuscita');
 unset($_SERVER['REMOTE_ADDR'], $_SERVER['HTTP_USER_AGENT']);

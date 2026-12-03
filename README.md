@@ -346,8 +346,6 @@ that test on it and publishes it only if it passes.
 - The files in `deploy/` have generic names and placeholders where the production ones have the name of the
   site, of its user and of its folder; `deploy/fill.sh` puts the values back.
 - The tests use a neutral image as logo (`tests/assets/logo-test.png`), not the logo of the operator.
-- The published configuration names no author in the metadata of the page (`author` is empty); production
-  names its own.
 - `deploy/nginx-site.conf` reads the certificate from the certificate folder given to `deploy/fill.sh`; the
   production file names one certificate file of the server.
 - The container image (`Dockerfile`, `deploy/docker/`) is not what production runs: production is the
