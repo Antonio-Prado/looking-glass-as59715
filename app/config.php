@@ -155,7 +155,7 @@ return [
     'contact' => 'noc@as59715.net',
 
     // Autore dichiarato nei metadati della pagina (<meta name="author">; '' = nessuno).
-    'author' => 'Antonio Prado',
+    'author' => '',
 
     // Numerazione dei feed della blackhole (59715:<n>), uguale a quella
     // del server blackhole.

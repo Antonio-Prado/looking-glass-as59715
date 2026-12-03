@@ -96,7 +96,7 @@ return [
 
     'contact' => 'noc@as59715.net',
 
-    'author' => 'Antonio Prado',
+    'author' => '',
 
     'feeds' => [
         50 => 'AGID', 60 => 'MANUAL', 61 => 'FEODO',

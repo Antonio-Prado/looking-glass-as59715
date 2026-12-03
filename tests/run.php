@@ -837,14 +837,15 @@ $metaOf = function (string $page): array {
     return $out;
 };
 $mh = $metaOf($home);
-check(($mh['author'] ?? null) === 'Antonio Prado', 'metadati: autore');
+$auth = (string)(lg_cfg()['author'] ?? '');   // '' = la pagina non dichiara un autore
+check(($mh['author'] ?? null) === ($auth === '' ? null : $auth), 'metadati: autore');
 check(($mh['description'] ?? null) === lg_description() && ($mh['og:description'] ?? null) === lg_description(), 'metadati: descrizione della pagina iniziale');
 check(($mh['og:title'] ?? null) === 'Looking glass AS59715' && ($mh['og:url'] ?? null) === 'https://lg.as59715.net/' && ($mh['og:type'] ?? null) === 'website'
     && ($mh['og:image'] ?? null) === 'https://lg.as59715.net/logo-test.png' && ($mh['og:image:width'] ?? null) === '60' && ($mh['twitter:card'] ?? null) === 'summary'
     && !isset($mh['robots']), 'metadati: Open Graph della pagina iniziale, senza noindex');
 check(($mh['og:image:height'] ?? null) === '60' && ($mh['og:image:alt'] ?? null) === 'Looking glass AS59715' && getimagesize(__DIR__ . '/assets/logo-test.png')[0] === 60, 'metadati: misure e testo del logo');
 $ms = $metaOf($saved);
-check(($ms['og:url'] ?? null) === lg_snap_url((string)$sid) && ($ms['robots'] ?? null) === 'noindex' && ($ms['author'] ?? null) === 'Antonio Prado', 'metadati: il risultato salvato dichiara il suo indirizzo permanente');
+check(($ms['og:url'] ?? null) === lg_snap_url((string)$sid) && ($ms['robots'] ?? null) === 'noindex' && ($ms['author'] ?? null) === ($auth === '' ? null : $auth), 'metadati: il risultato salvato dichiara il suo indirizzo permanente');
 check((bool)preg_match('~^Saved result: bgp detail route 8\.8\.8\.8, measured on \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+ from \S+ \(.+\)\.$~', (string)($ms['description'] ?? '')) && ($ms['og:description'] ?? null) === ($ms['description'] ?? ''),
     'metadati: descrizione del risultato salvato: ' . ($ms['description'] ?? '(manca)'));
 check(str_contains((string)($ms['og:title'] ?? ''), '8.8.8.8') && str_contains((string)$ms['og:title'], 'saved result'), 'metadati: titolo del risultato salvato');

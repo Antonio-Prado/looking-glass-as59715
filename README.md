@@ -187,9 +187,17 @@ The tests other than `tests/install.php` keep passing whatever your configuratio
 runs the code with an invented network (another AS number, operator, logo and texts, and one, three, eight
 and twenty routers) and fails if a name of the fixture network appears in a page.
 
-What this does not cover: a router that is not Junos needs a driver (`docs/drivers.md`); the places of the
-path map (`app/map.php`) are those that AS6762 declares with its communities; the examples of the guide
-name well-known addresses and one path through AS6762.
+Three things do not follow your configuration:
+
+- **Routers that are not Junos.** They need a driver, which is code to write: `docs/drivers.md` says how.
+- **The path map.** The descriptions of communities work for any network: they come from your own list, from
+  the well-known ones and from the NLNOG dictionary. The map needs one thing more, the coordinates of each
+  place, and no dictionary has them. They are in a table in `app/map.php`, which today lists only the
+  location communities of AS6762, the upstream of AS59715 that says where it learned a route. With other
+  upstreams no map is drawn, until you add their location communities and the coordinates to that table.
+- **The examples in the guide of the page.** They are fixed text in the code: addresses and names of Google
+  (`8.8.8.8`, `dns.google`, AS15169) and one AS path through AS6762. The addresses work from any network;
+  the path finds something only where AS6762 is an upstream.
 
 ### What you need
 
@@ -338,6 +346,8 @@ that test on it and publishes it only if it passes.
 - The files in `deploy/` have generic names and placeholders where the production ones have the name of the
   site, of its user and of its folder; `deploy/fill.sh` puts the values back.
 - The tests use a neutral image as logo (`tests/assets/logo-test.png`), not the logo of the operator.
+- The published configuration names no author in the metadata of the page (`author` is empty); production
+  names its own.
 - `deploy/nginx-site.conf` reads the certificate from the certificate folder given to `deploy/fill.sh`; the
   production file names one certificate file of the server.
 - The container image (`Dockerfile`, `deploy/docker/`) is not what production runs: production is the
