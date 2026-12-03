@@ -140,8 +140,8 @@ The footer can end with a row of credits, `credits` in `app/config.php`: groups 
 of", "Validated by") and one or more `logos`. A logo is an image in `public_html/` with its sizes, a `name`
 and a `url` (an https address); `'text' => true` writes the name beside the image, for logos that are only
 a drawing. Images that carry their name are shown on a white background, in the dark theme too. The
-repository has one credit as an example, "See also ASPA Explorer": write your own, or delete the key to
-show none. Prefer PNG files twice the size they are shown at (28 pixels high on the page): the page is
+repository has the credits of AS59715 (`public_html/credit-*.png`): they are statements about that network
+and marks of other people, so write your own, or delete the key to show none. Prefer PNG files twice the size they are shown at (28 pixels high on the page): the page is
 served with a content security policy that blocks the styles inside an SVG file.
 
 `public_html/world-v1.svg` is the background of the path map. Saved results embed its coordinates and its

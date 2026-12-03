@@ -54,6 +54,20 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Logos of the credits in the footer
+
+- Files: `public_html/credit-*.png`, named in `credits` in `app/config.php`
+- What they are: the credits of the AS59715 installation, each a link to the site of who is named. They are
+  marks of their owners, reduced to 56 pixels of height and otherwise unchanged; no licence of this project
+  covers them, and another installation must not keep them.
+  - RIPE NCC member logo: RIPE NCC, https://www.ripe.net/about-us/press-centre/ripe-ncc-logos/
+  - Routinator: NLnet Labs, https://nlnetlabs.nl/projects/routinator/
+  - Fort: NIC México, https://nicmx.github.io/FORT-validator/
+  - OpenBGPD: the OpenBGPD project, https://www.openbgpd.org/
+  - BIRD: CZ.NIC, https://bird.nic.cz/
+  - Team Cymru: Team Cymru, https://www.team-cymru.com/
+  - ASPA Explorer: the project of the same author, https://github.com/Antonio-Prado/aspa-explorer
+
 ## Data downloaded at run time (not in this repository)
 
 - AS names and countries: RIPE NCC `asn.txt` (https://ftp.ripe.net/ripe/asnames/asn.txt)

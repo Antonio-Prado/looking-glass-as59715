@@ -26,6 +26,20 @@ return [
     // per i loghi che sono solo un disegno. Sono dichiarazioni di questa rete e marchi di altri: un'altra
     // installazione mette i propri o toglie la chiave.
     'credits' => [
+        ['label' => 'Member of', 'logos' => [
+            ['src' => '/credit-ripe-ncc-member.png', 'width' => 117, 'height' => 28, 'file_width' => 233, 'file_height' => 56, 'name' => 'RIPE NCC member', 'url' => 'https://www.ripe.net/'],
+        ]],
+        ['label' => 'RPKI validation by', 'logos' => [
+            ['src' => '/credit-routinator.png', 'width' => 28, 'height' => 28, 'file_width' => 56, 'file_height' => 56, 'name' => 'Routinator', 'url' => 'https://nlnetlabs.nl/projects/routinator/', 'text' => true],
+            ['src' => '/credit-fort.png', 'width' => 62, 'height' => 28, 'file_width' => 124, 'file_height' => 56, 'name' => 'Fort', 'url' => 'https://nicmx.github.io/FORT-validator/'],
+        ]],
+        ['label' => 'Blackholing by', 'logos' => [
+            ['src' => '/credit-openbgpd.png', 'width' => 80, 'height' => 28, 'file_width' => 160, 'file_height' => 56, 'name' => 'OpenBGPD', 'url' => 'https://www.openbgpd.org/'],
+            ['src' => '/credit-bird.png', 'width' => 60, 'height' => 28, 'file_width' => 121, 'file_height' => 56, 'name' => 'BIRD', 'url' => 'https://bird.nic.cz/'],
+        ]],
+        ['label' => 'Bogon and UTRS sessions by', 'logos' => [
+            ['src' => '/credit-team-cymru.png', 'width' => 114, 'height' => 28, 'file_width' => 227, 'file_height' => 56, 'name' => 'Team Cymru', 'url' => 'https://www.team-cymru.com/'],
+        ]],
         ['label' => 'See also', 'logos' => [
             ['src' => '/credit-aspa-explorer.png', 'width' => 28, 'height' => 28, 'file_width' => 56, 'file_height' => 56, 'name' => 'ASPA Explorer', 'url' => 'https://aspa.ping6.it/', 'text' => true],
         ]],
